@@ -2,6 +2,7 @@ Directions:
 
 Getting Started: 
     Install Visual Studio Code --- Better Github integration; will be used to push and pull files
+    Install MatLab's offical Visual Studio Code extension
 
     Open command window with ctrl ` , then do the following: 
         git clone https://github.com/DanielDNADNA/mae_8_project.git
