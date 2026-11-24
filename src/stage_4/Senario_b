@@ -7,6 +7,8 @@ arenaR = 10;          % Arena radius (m)
 puckR = 0.2;          % Puck radius (m)
 dt = 0.01;            % Time step (s)
 T = 500;              % Total simulation time (s)
+animationSpeed = 20;  % Playback speed relative to simulation time
+renderEvery = 100;    % Refresh the figure every 100 simulation steps
 
 % Initial puck state
 pos = [-5; 0];
@@ -31,9 +33,11 @@ traj = zeros(N,2);
 
 %% FIGURE SETUP
 
-figure;
+fig = figure;
 hold on;
 axis equal;
+axis([-arenaR arenaR -arenaR arenaR]);
+grid on;
 
 th = linspace(0,2*pi,500);
 
@@ -53,10 +57,35 @@ for k = 1:size(obstacles,1)
          'EdgeColor','k');
 end
 
+% Live trajectory, puck, and velocity vector
+trail = animatedline('Color','b','LineWidth',1);
+addpoints(trail,pos(1),pos(2));
+
+puck = fill(pos(1)+puckR*cos(th), ...
+            pos(2)+puckR*sin(th), ...
+            [0.1 0.55 0.95], ...
+            'EdgeColor','k');
+
+plot(pos(1),pos(2),'go','MarkerFaceColor','g');
+velocityArrow = quiver(pos(1),pos(2),vel(1),vel(2),0, ...
+                       'r','LineWidth',1.5,'MaxHeadSize',0.8);
+
+statusText = text(-arenaR+0.4,arenaR-0.4,'', ...
+                  'VerticalAlignment','top', ...
+                  'BackgroundColor','w','Margin',4, ...
+                  'FontName','FixedWidth');
+
+title('Stage 4 Scenario B: Single Puck with Fixed Obstacles')
+xlabel('x (m)')
+ylabel('y (m)')
+
 %% MAIN SIMULATION
+
+lastRenderStep = 0;
 
 for n = 1:N
 
+    previousVel = vel;
     pos_new = pos + vel*dt;
 
     %% Wall collision
@@ -96,18 +125,29 @@ for n = 1:N
     end
 
     pos = pos_new;
-
+    acceleration = (vel - previousVel)/dt;
     traj(n,:) = pos';
+
+    if mod(n,renderEvery) == 0 || n == N
+        firstTrailStep = max(1,lastRenderStep+1);
+        addpoints(trail,traj(firstTrailStep:n,1),traj(firstTrailStep:n,2));
+        set(puck, ...
+            'XData',pos(1)+puckR*cos(th), ...
+            'YData',pos(2)+puckR*sin(th));
+        set(velocityArrow, ...
+            'XData',pos(1),'YData',pos(2), ...
+            'UData',vel(1),'VData',vel(2));
+        set(statusText,'String',sprintf( ...
+            'Time:         %7.2f s\nPosition:     (%6.2f, %6.2f) m\nVelocity:     (%6.2f, %6.2f) m/s\nSpeed:         %6.2f m/s\nAcceleration: (%6.2f, %6.2f) m/s^2', ...
+            n*dt,pos(1),pos(2),vel(1),vel(2),norm(vel), ...
+            acceleration(1),acceleration(2)));
+
+        drawnow limitrate;
+        pause((n-lastRenderStep)*dt/animationSpeed);
+        lastRenderStep = n;
+    end
 end
 
-%% TRAJECTORY PLOT
+%% FINAL TRAJECTORY MARKERS
 
-plot(traj(:,1),traj(:,2),'b','LineWidth',1)
-
-plot(traj(1,1),traj(1,2),'go','MarkerFaceColor','g')
 plot(traj(end,1),traj(end,2),'ro','MarkerFaceColor','r')
-
-title('Stage 4 Scenario B: Single Puck with Fixed Obstacles')
-xlabel('x (m)')
-ylabel('y (m)')
-
