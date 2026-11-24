@@ -3,16 +3,17 @@
 
 function cfg = projectConfig()
 
-    % Project root found based on location
-    projectRoot = fileparts(mfilename('fullpath'));
+    % Directory containing config_project.m
+    configDir = fileparts(mfilename('fullpath'));
 
-    cfg.root = projectRoot;
+    % Parent directory: mae_8_project
+    projectRoot = fileparts(configDir);
 
     % file paths
     cfg.src = fullfile(projectRoot, 'src');
     cfg.data = fullfile(projectRoot, 'data');
     cfg.figures = fullfile(projectRoot, 'figures');
-    cfg.animations = fulflile(projectRoot, 'animations');
+    cfg.animations = fullfile(projectRoot, 'animations');
 
     % all variables in SI units
 
@@ -21,7 +22,7 @@ function cfg = projectConfig()
     cfg.v0 = 20; 
     cfg.x = 5;
     cfg.y = 5;
-    cfg.g = 9.8
+    cfg.g = 9.8;
 
     % variables for stage 2 (also uses the variables in stage 1)
     % this is a baseball
@@ -30,8 +31,10 @@ function cfg = projectConfig()
     cfg.drag = 0.47;
     cfg.A = 0.00419;
     cfg.m = 0.145;
-    cfg.k = (config.rho * config.Cd * config.A) ... 
-        / (2 * config.m)
+    cfg.k = (cfg.rho * cfg.drag * cfg.A) ... 
+        / (2 * cfg.m);
+
+    cfg.stage_4 = fullfile(cfg.src, 'stage_4');
 
 end
 

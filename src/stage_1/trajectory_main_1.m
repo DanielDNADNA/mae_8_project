@@ -1,4 +1,4 @@
-function trajectory_main()
+function trajectory_main_1()
 
     thisDir = fileparts(mfilename('fullpath'));
     srcDir = fileparts(thisDir);
