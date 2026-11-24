@@ -34,8 +34,6 @@ function cfg = projectConfig()
     cfg.k = (cfg.rho * cfg.drag * cfg.A) ... 
         / (2 * cfg.m);
 
-    cfg.stage_4 = fullfile(projectRoot, 'src', 'stage_4');
-
 end
 
     
