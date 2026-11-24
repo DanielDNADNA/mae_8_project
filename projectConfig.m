@@ -9,4 +9,4 @@ function cfg = projectConfig()
     cfg.data = fullfile(projectRoot, 'data');
     cfg.figures = fullfile(projectRoot, 'figures');
 
-    
+    cfg.stage4 = fullfile(cfg.src, 'Stage 4');
