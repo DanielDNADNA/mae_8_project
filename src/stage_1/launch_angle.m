@@ -5,7 +5,7 @@
 function theta = launch_angle(v0, x, y)
     g = 9.8;
     discriminant = 1 - g^2*x^2/v0^4 - 2*g*y/v0^2;
-    if discriminant < 0;
+    if discriminant < 0
         theta = NaN;
         return
     elseif discriminant == 0

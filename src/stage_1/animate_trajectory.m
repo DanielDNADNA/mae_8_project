@@ -1,23 +1,20 @@
-% Takes a theta, initial velocity, and the coords of the target
-% animates the motion of the projectile until it hits the target
-% same assumptions as launch_angle.m
+function animate_trajectory(t, x_pos, y_pos, video_path, filename)
 
-function animate_trajectory(theta, v0, x_T, y_T)
-    g = 9.8;
+    if ~exist(video_path, 'dir')
+        mkdir(video_path);
+    end
 
-    % When impacting the target
-    t_T = x_T/(v0 * cos(theta));
-    t = linspace(0, t_T, 200);
+    outputPath = fullfile(video_path, filename);
 
-    % Analytical trajectory
-    x_pos = v0*cos(theta).*t;
-    y_pos = v0*sin(theta).*t - 0.5*g.*t.^2;
+    video = VideoWriter(outputPath, 'MPEG-4');
+    video.FrameRate = 30;
+    open(video);
 
-    % Initialize figure
     figure;
     hold on;
     grid on;
     axis equal;
+
     xlim([0, max(x_pos)*1.05]);
     ylim([0, max(y_pos)*1.1]);
 
@@ -25,17 +22,24 @@ function animate_trajectory(theta, v0, x_T, y_T)
     ylabel('Vertical Position (m)');
     title('Projectile Trajectory');
 
-    % Initialize animated objects
     trajectory = animatedline('LineWidth', 1.5);
     projectile = plot(0, 0, 'ro', 'MarkerFaceColor', 'r');
 
-    % Animation loop
+    % Stationary target marker (trajectory endpoint)
+    plot(x_pos(end), y_pos(end), 'kx', 'MarkerSize', 10);
+
     for i = 1:length(t)
+
         addpoints(trajectory, x_pos(i), y_pos(i));
         set(projectile, 'XData', x_pos(i), 'YData', y_pos(i));
+
         drawnow;
-        pause(0.01);
+
+        frame = getframe(gcf);
+        writeVideo(video, frame);
+
     end
 
-    hold off;
+    close(video);
+
 end
