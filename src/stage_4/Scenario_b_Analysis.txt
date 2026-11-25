@@ -1,1 +1,5 @@
-...
+Analysis of Scenario 4b:
+
+The addition of fixed circular obstacles significantly increased the complexity of the puck’s motion compared to an empty arena. Although the puck maintained a constant speed of approximately 4.0 m/s throughout the 500-second simulation, frequent collisions with both the arena walls and obstacles caused abrupt changes in direction and produced a much less predictable trajectory. The path became highly concentrated on the right side of the arena, particularly near the obstacles at (3,5) and (4,-2), suggesting that the obstacle arrangement created preferred pathways where the puck repeatedly revisited the same regions rather than exploring the arena uniformly.
+
+The large central obstacle had a particularly strong effect on the dynamics by blocking direct routes across the arena and redirecting the puck into different areas after collisions. Together, the obstacles increased the number of possible reflection sequences, causing trajectories to diverge rapidly and making long-term motion difficult to predict. The dense clustering of path segments near certain obstacles demonstrates that fixed obstacles can create nonuniform spatial coverage and significantly alter the puck’s overall behavior.
