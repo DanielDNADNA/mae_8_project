@@ -18,7 +18,7 @@ function cfg = projectConfig()
     % all variables in SI units
 
     % variables for stage 1
-    cfg.stage = fullfile(projectRoot, 'src', 'stage_1');
+    cfg.stage_1 = fullfile(projectRoot, 'src', 'stage_1');
     cfg.v0 = 20; 
     cfg.x = 5;
     cfg.y = 5;
@@ -26,6 +26,7 @@ function cfg = projectConfig()
 
     % variables for stage 2 (also uses the variables in stage 1)
     % this is a baseball
+
     cfg.stage_2 = fullfile(projectRoot, 'src', 'stage_2');
     cfg.rho = 1.225;
     cfg.drag = 0.47;
@@ -34,6 +35,23 @@ function cfg = projectConfig()
     cfg.k = (cfg.rho * cfg.drag * cfg.A) ... 
         / (2 * cfg.m);
 
+    % Not yet integrated into stage 2: 
+    % ODE solver configuration
+    cfg.solver.RelTol = 1e-8;
+    cfg.solver.AbsTol = 1e-10;
+    cfg.solver.MaxStep = 0.01;
+
+    % Simulation time horizon
+    cfg.solver.tMax = 30;
+
+    % Desired output sampling interval
+    cfg.solver.dtOutput = 0.01;
+
+    % Launch angle sweep (degrees)
+    % purpose: finds a bound of theta where the error changes signs; critical for root finder
+    cfg.angleSweep.minDeg = 0.5;
+    cfg.angleSweep.maxDeg = 89.5;
+    cfg.angleSweep.stepDeg = 0.5;
 end
 
     

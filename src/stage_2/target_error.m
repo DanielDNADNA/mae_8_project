@@ -1,4 +1,13 @@
-function [err, yAtTarget, tAtTarget] = target_error(theta, g, v0, xT, yT, k)
+% Finds the distance between the y coord of the target and of the projectile at the x coord
+% for a given theta. Used for root finding. 
+
+function [err, yAtTarget, tAtTarget] = target_error(theta, cfg)
+
+    g = cfg.g;
+    v0 = cfg.v0;
+    xT = cfg.xT;
+    yT = cfg.yT;
+    k = cfg.k;
 
     % Initial state: [x; y; vx; vy]
     z0 = [0;

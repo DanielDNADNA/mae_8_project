@@ -1,19 +1,23 @@
-
-function trajectory_main():
+function trajectory_main()
 
     thisDir = fileparts(mfilename('fullpath'));
     srcDir = fileparts(thisDir);
 
     addpath(thisDir, srcDir);
-    config = config_project();
 
-    g = config.g;
-    v0 = config.v0;
-    xT = config.x;
-    yT = config.y;
-    k = config.k
+    cfg = config_project();
 
-    theta = fzero(@(theta) target_error(theta, g, v0, xT, yT, k), ...
-              [deg2rad(30), deg2rad(35)]);
+    addpath(thisDir, cfg.stage_1);
+
+    launch_thetas = theta_roots(cfg);
+
+    for i = 1:numel(launch_thetas)
+        theta = launch_thetas(i);
+        [t, x_pos, y_pos] = trajectory_data_drag(theta, cfg);
+        file_name = sprintf( ...
+            'stage_1_trajectory_%d, %.4f, %.4f, %.4f, %.4f.mp4', i, theta(i), x_pos, y_pos, cfg.k ...
+        );
+        animate_trajectory(t, x_pos, y_pos, cfg.animations, file_name);
+    end
 
 end
