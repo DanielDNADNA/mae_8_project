@@ -24,7 +24,7 @@ function trajectory_main_1()
 
     for i = 1:numel(theta)
 
-        fprintf("Launch angle: %.4f\n", theta(i));
+        fprintf("Launch angle: %.4f\n", rad2deg(theta(i)));
 
         [t, x_pos, y_pos] = trajectory_data(theta(i), v0, x);
 

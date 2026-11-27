@@ -5,8 +5,8 @@ function [err, yAtTarget, tAtTarget] = target_error(theta, cfg)
 
     g = cfg.g;
     v0 = cfg.v0;
-    xT = cfg.xT;
-    yT = cfg.yT;
+    xT = cfg.x;
+    yT = cfg.y;
     k = cfg.k;
 
     % Initial state: [x; y; vx; vy]
@@ -48,25 +48,6 @@ function [err, yAtTarget, tAtTarget] = target_error(theta, cfg)
     err = yAtTarget - yT;
 
 end
-
-
-% Equations of motion
-function dzdt = projectile_ode(~, z, g, k)
-
-    vx = z(3);
-    vy = z(4);
-
-    speed = hypot(vx, vy);
-
-    dzdt = [
-        vx;
-        vy;
-        -k*speed*vx;
-        -g-k*speed*vy
-    ];
-
-end
-
 
 % Termination events
 function [value, isterminal, direction] = projectile_events(~, z, xT)

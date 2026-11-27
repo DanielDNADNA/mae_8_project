@@ -17,9 +17,9 @@ function cfg = projectConfig()
 
     % all variables in SI units
 
+    cfg.v0 = 20; 
     % variables for stage 1
     cfg.stage_1 = fullfile(projectRoot, 'src', 'stage_1');
-    cfg.v0 = 20; 
     cfg.x = 5;
     cfg.y = 5;
     cfg.g = 9.8;
@@ -27,8 +27,9 @@ function cfg = projectConfig()
     % variables for stage 2 (also uses the variables in stage 1)
     % this is a baseball
 
+    % rho = 1.225
     cfg.stage_2 = fullfile(projectRoot, 'src', 'stage_2');
-    cfg.rho = 1.225;
+    cfg.rho = 0;
     cfg.drag = 0.47;
     cfg.A = 0.00419;
     cfg.m = 0.145;
