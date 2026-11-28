@@ -1,0 +1,15 @@
+Description of the historical forecast API
+
+Hourly wind velocity at varying elevations: 10, 80, 120, 180m; all above ground
+
+One can specify the starting data---api returns 48 hours wind data 
+
+https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=32.8801&longitude=-117.2340&start_date=2025-11-18&end_date=2025-11-19&hourly=wind_speed_10m,wind_direction_10m,wind_speed_80m,wind_direction_80m,wind_speed_120m,wind_direction_120m,wind_speed_180m,wind_direction_180m,wind_gusts_10m&wind_speed_unit=ms&timezone=America%2FLos_Angeles&format=csv
+
+Angles: 
+0 deg == wind comes from north == wind is going south
+90 deg == wind comes from east == wind is going west
+180 deg == wind comes from south == wind is going north
+270 deg == wind comes from west == wind is going east
+
+Does NOT provide the upward component of wind

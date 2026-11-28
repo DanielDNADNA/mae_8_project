@@ -53,6 +53,9 @@ function cfg = projectConfig()
     cfg.angleSweep.minDeg = 0.5;
     cfg.angleSweep.maxDeg = 89.5;
     cfg.angleSweep.stepDeg = 0.5;
+
+    cfg.stage_3 = fullfile(projectRoot, 'src', 'stage_3');
+    
 end
 
     
