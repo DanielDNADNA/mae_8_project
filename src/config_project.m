@@ -29,7 +29,7 @@ function cfg = projectConfig()
 
     % rho = 1.225
     cfg.stage_2 = fullfile(projectRoot, 'src', 'stage_2');
-    cfg.rho = 0;
+    cfg.rho = 1.225;
     cfg.drag = 0.47;
     cfg.A = 0.00419;
     cfg.m = 0.145;
@@ -55,6 +55,8 @@ function cfg = projectConfig()
     cfg.angleSweep.stepDeg = 0.5;
 
     cfg.stage_3 = fullfile(projectRoot, 'src', 'stage_3');
+    % allows replicate of stage_1
+    cfg.use_wind = true;
     
 end
 
