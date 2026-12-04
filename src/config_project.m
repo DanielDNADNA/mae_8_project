@@ -59,6 +59,36 @@ function cfg = projectConfig()
     cfg.use_wind = true;
     % ground level; perpendicular to x
     cfg.z = 5;
+
+
+        %% STAGE 4 - Scenario B
+
+    cfg.stage_4 = fullfile(projectRoot,'src','stage_4');
+
+    % Arena
+    cfg.arenaR = 10;
+    cfg.puckR = 0.2;
+
+    % Simulation
+    cfg.dt = 0.01;
+    cfg.T = 500;
+
+    % Animation
+    cfg.animationSpeed = 20;
+    cfg.renderEvery = 100;
+
+    % Initial conditions
+    cfg.initialPos = [-5;0];
+    cfg.stage4Speed = 4;
+    cfg.stage4Theta = deg2rad(27);
+
+    % Fixed obstacles
+    cfg.obstacles = [
+         0    0    1.5;
+        -3    4    1.0;
+         4   -2    1.2;
+         3    5    0.8
+    ];
     
 end
 
