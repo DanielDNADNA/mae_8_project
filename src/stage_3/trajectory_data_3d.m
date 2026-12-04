@@ -1,57 +1,29 @@
 function [t, states, te, ye, ie] = trajectory_data_3d( ...
-    theta, cfg, processed_wind_data, launch_time, tspan)
+    theta_deg, azimuth_deg, cfg, processed_wind_data, launch_time, tspan)
+%TRAJECTORY_DATA_3D Simulate a 3D projectile trajectory.
 
-    % Simulates 3D projectile motion with quadratic drag and wind.
-    %
-    % Inputs:
-    %   theta               - Launch angle in degrees
-    %   cfg                 - Configuration struct (v0, g, k)
-    %   processed_wind_data - Processed wind data table
-    %   launch_time         - Absolute launch datetime
-    %   tspan               - Simulation time interval [t0, tf]
-    %
-    % Outputs:
-    %   t      - Simulation time points
-    %   states - N x 6 matrix containing:
-    %            [x, y, z, vx, vy, vz]
+    %% Initial velocity components
 
-    %% Validate inputs
+    vx0 = cfg.v0 * cosd(theta_deg) * cosd(azimuth_deg);
+    vy0 = cfg.v0 * sind(theta_deg);
+    vz0 = cfg.v0 * cosd(theta_deg) * sind(azimuth_deg);
 
-    if ~isscalar(theta) || ~isfinite(theta)
-        error('Launch angle must be a finite scalar.');
-    end
+    initial_state = [0; 0; 0; vx0; vy0; vz0];
 
-    if ~isfield(cfg, 'v0')
-        error('Configuration must contain v0.');
-    end
+    %% Configure ODE solver
 
-    if ~isnumeric(tspan) || numel(tspan) ~= 2 || ...
-       any(~isfinite(tspan)) || tspan(2) <= tspan(1)
-        error('tspan must contain a valid [start, end] interval.');
-    end
+    ode_function = @(time, state) projectile_ode_3d( ...
+        time, state, cfg, processed_wind_data, launch_time);
 
-    %% Initial conditions
-
-    % State ordering: [x; y; z; vx; vy; vz]
-    %
-    % Initially, the projectile travels in the vertical xy-plane.
-    % Its initial northward velocity is zero.
-
-    z0 = [
-        0;
-        0;
-        0;
-        cfg.v0 * cosd(theta);
-        cfg.v0 * sind(theta);
-        0
-    ];
-
-   max_altitude = 180;
+    max_altitude = 180;
 
     options = odeset('Events', ...
-        @(t, z) projectile_events(t, z, max_altitude));
+        @(time, state) projectile_events( ...
+            time, state, max_altitude));
+
+    %% Integrate trajectory
 
     [t, states, te, ye, ie] = ode45( ...
-        ode_function, tspan, z0, options);
+        ode_function, tspan, initial_state, options);
 
 end

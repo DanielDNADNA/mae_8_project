@@ -1,4 +1,4 @@
-function plot_wind_field(processed_wind_data)
+function interpolation_data = plot_wind_field(processed_wind_data)
     % Plots the interpolated horizontal wind field and raw observations.
     %
     % Input:
@@ -80,7 +80,8 @@ function plot_wind_field(processed_wind_data)
     ylabel('Altitude (m)');
     title('Eastward Wind Component');
 
-    colorbar;
+    cb = colorbar;
+    cb.Label.String = 'Eastward wind velocity (m/s)';
     grid on;
 
     %% Plot Northward wind component
@@ -99,9 +100,16 @@ function plot_wind_field(processed_wind_data)
     ylabel('Altitude (m)');
     title('Northward Wind Component');
 
-    colorbar;
+    cb = colorbar;
+    cb.Label.String = 'Northward wind velocity (m/s)';
     grid on;
 
     sgtitle('Interpolated Horizontal Wind Field');
+
+    interpolation_data = struct( ...
+        'times', field_times, ...
+        'altitudes', field_altitudes, ...
+        'eastward', east_field, ...
+        'northward', north_field);
 
 end

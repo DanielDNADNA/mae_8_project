@@ -55,8 +55,10 @@ function cfg = projectConfig()
     cfg.angleSweep.stepDeg = 0.5;
 
     cfg.stage_3 = fullfile(projectRoot, 'src', 'stage_3');
-    % allows replicate of stage_1
+    % allows replication of stage_1
     cfg.use_wind = true;
+    % ground level; perpendicular to x
+    cfg.z = 5;
     
 end
 

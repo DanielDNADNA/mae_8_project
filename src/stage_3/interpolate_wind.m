@@ -1,30 +1,33 @@
 function wind = interpolate_wind(query_time, altitude, processed_wind_data)
-    % Interpolates the horizontal wind velocity at a given time and altitude.
+    % Interpolates horizontal wind velocity at a given time and altitude.
     %
     % Inputs:
-    %   query_time          - Absolute datetime at which to evaluate wind
-    %   altitude            - Projectile altitude in meters
-    %   processed_wind_data - Table returned by process_wind_data
+    %   query_time          - Absolute datetime
+    %   altitude            - Altitude in meters
+    %   processed_wind_data - Processed wind data table
     %
     % Output:
-    %   wind - 3x1 wind velocity vector [wx; wy; wz] in m/s
+    %   wind - 3x1 velocity vector [wx; wy; wz]
     %
     % Coordinate convention:
-    %   x = East, y = Up, z = North
-    % Consnt wind profile below 10m
+    %   x = East
+    %   y = Up
+    %   z = North
 
     %% Validate inputs
 
     if ~istable(processed_wind_data)
-        error('processed_wind_data must be a MATLAB table.');
+        error('processed_wind_data must be a table.');
     end
 
-    if ~isdatetime(query_time) || ~isscalar(query_time) || isnat(query_time)
+    if ~isdatetime(query_time) || ...
+            ~isscalar(query_time) || isnat(query_time)
         error('query_time must be a valid scalar datetime.');
     end
 
-    if ~isscalar(altitude) || ~isfinite(altitude)
-        error('altitude must be a finite scalar.');
+    if ~isscalar(altitude) || ~isnumeric(altitude) || ...
+            ~isfinite(altitude)
+        error('altitude must be a finite numeric scalar.');
     end
 
     if ~ismember('time', processed_wind_data.Properties.VariableNames)
@@ -37,16 +40,20 @@ function wind = interpolate_wind(query_time, altitude, processed_wind_data)
 
     %% Sort observations chronologically
 
+    processed_wind_data = sortrows(processed_wind_data, 'time');
+
     times = processed_wind_data.time;
 
     if ~isdatetime(times) || any(isnat(times))
-        error('The time column must contain valid datetime values.');
+        error('Wind data must contain valid datetime values.');
     end
 
-    [times, order] = sort(times);
-    processed_wind_data = processed_wind_data(order, :);
+    % Ensure timestamps have the same time zone.
+    if ~strcmp(query_time.TimeZone, times.TimeZone)
+        error('query_time and wind data must use the same time zone.');
+    end
 
-    % Convert timestamps to elapsed seconds for interpolation.
+    % Convert timestamps to elapsed seconds.
     time_seconds = seconds(times - times(1));
     query_seconds = seconds(query_time - times(1));
 
@@ -55,22 +62,15 @@ function wind = interpolate_wind(query_time, altitude, processed_wind_data)
         error('Wind data must have unique timestamps.');
     end
 
-    % Require query time to use the same time zone as the dataset.
-    if ~strcmp(query_time.TimeZone, times.TimeZone)
-        error('query_time and wind data must use the same time zone.');
-    end
-
-    % Do not extrapolate beyond the available time observations.
-    if query_seconds < time_seconds(1) || query_seconds > time_seconds(end)
+    % Reject times outside the available dataset.
+    if query_seconds < time_seconds(1) || ...
+            query_seconds > time_seconds(end)
         error('Requested time is outside the wind data interval.');
     end
 
     %% Handle altitude boundaries
 
-    % Use the 10 m wind measurement below 10 m.
-    altitude = max(altitude, 10);
-
-    % Clamp altitude to the available interpolation domain.
+    % Constant extension below 10 m and above 180 m.
     altitude = min(max(altitude, heights(1)), heights(end));
 
     %% Extract Cartesian wind components
@@ -81,36 +81,35 @@ function wind = interpolate_wind(query_time, altitude, processed_wind_data)
     wz_data = zeros(n_times, numel(heights));
 
     for j = 1:numel(heights)
+
         h = heights(j);
 
         x_name = sprintf('x_%dm', h);
         z_name = sprintf('z_%dm', h);
 
-        if ~ismember(x_name, processed_wind_data.Properties.VariableNames) || ...
-           ~ismember(z_name, processed_wind_data.Properties.VariableNames)
-            error('Missing wind component columns for altitude %d m.', h);
-        end
-
         wx_data(:, j) = processed_wind_data.(x_name);
         wz_data(:, j) = processed_wind_data.(z_name);
+
     end
 
     if any(~isfinite(wx_data(:))) || any(~isfinite(wz_data(:)))
-        error('Wind component data contains missing or non-finite values.');
+        error('Wind component data contains non-finite values.');
     end
 
-    %% Perform bilinear interpolation
+    %% Bilinear interpolation
 
-    % Interpolate East-West and North-South components independently.
     wx = interp2(heights, time_seconds, wx_data, ...
-                 altitude, query_seconds, 'linear');
+        altitude, query_seconds, 'linear');
 
     wz = interp2(heights, time_seconds, wz_data, ...
-                 altitude, query_seconds, 'linear');
+        altitude, query_seconds, 'linear');
 
-    %% Return the 3D wind vector
+    %% Assemble wind vector
 
-    % No vertical wind component is available in the requested dataset.
-    wind = [wx; 0; wz];
+    wind = [
+        wx;
+        0;
+        wz
+    ];
 
 end

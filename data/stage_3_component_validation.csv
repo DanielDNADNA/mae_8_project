@@ -1,0 +1,4 @@
+test,passed,details
+Wind component conversion,1,"48 observations checked at 4 altitude levels; maximum component error 0.000e+00 m/s."
+Wind interpolation,1,"192 data nodes checked; maximum node error 0.000e+00 m/s; synthetic linear-field error 4.441e-16 m/s."
+Wind-dependent equations of motion,1,"Zero-drag, tailwind, headwind, and crosswind cases agree with the relative-velocity drag equation; maximum acceleration error 0.000e+00 m/s^2."
