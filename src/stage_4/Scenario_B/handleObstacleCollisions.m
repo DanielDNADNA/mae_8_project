@@ -1,9 +1,13 @@
 function [pos_new,vel] = handleObstacleCollisions( ...
-    pos_new,vel,obstacles,puckR)
+    pos_new,...
+    vel,...
+    obstacles,...
+    puckR)
 
 for j = 1:size(obstacles,1)
 
     center = obstacles(j,1:2)';
+
     rObs = obstacles(j,3);
 
     dvec = pos_new - center;
@@ -20,7 +24,9 @@ for j = 1:size(obstacles,1)
         overlap = (rObs+puckR) - distObs;
 
         pos_new = pos_new + normal*overlap;
+
     end
+
 end
 
 end
