@@ -1,0 +1,3 @@
+simulates the frictionless, elastic motion of a puck inside a circular arena by calculating 5000 exact wall-to-wall collisions and resampling the straight-line paths at 500000 uniform time samples to measure where the puck spends most time. 
+both kinetic energy and angular momentum are conserved across every bounce.
+script visualizes behavior across three figures: comparing the simulated puck location against theory, plotting the physical trajectory around the untouched inner disk, and demonstrating how increasing the launch angle widens the central untouched region.
