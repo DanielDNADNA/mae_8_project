@@ -1,5 +1,10 @@
 function [pos_new,vel] = handleWallCollision( ...
-    pos,pos_new,vel,arenaR,puckR)
+    pos,...
+    pos_new,...
+    vel,...
+    arenaR,...
+    puckR,...
+    dt)
 
 distCenter = norm(pos_new);
 
@@ -7,9 +12,11 @@ if distCenter + puckR >= arenaR
 
     normal = pos_new/distCenter;
 
-    vel = vel - 2*(dot(vel,normal))*normal;
+    vel = vel ...
+        - 2*(dot(vel,normal))*normal;
 
-    pos_new = pos + vel;
-    pos_new = pos + vel*(norm(pos_new-pos)/norm(vel));
+    pos_new = pos + vel*dt;
+
 end
+
 end
