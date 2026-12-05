@@ -89,7 +89,112 @@ function cfg = projectConfig()
          4   -2    1.2;
          3    5    0.8
     ];
-    
+
+    %% STAGE 4 - Scenario C (multiple pucks on a tilted podium)
+    % Independent of Scenarios A and B: every Scenario C value is here
+    % (names start with C_). From Stages 1-3 it uses only g, A, x, y, z.
+    % Podium frame: origin at the podium centre, x across the slope,
+    % y up the slope (downhill = -y).
+
+    cfg.stage_4C = fullfile(projectRoot, 'src', 'stage_4', 'scenario_c');
+
+    % Podium and pucks
+    cfg.C_arenaR = 1.0;          % podium radius [m]
+    cfg.C_puckR = 0.05;          % puck radius [m]
+    cfg.C_numPucks = 40;         % number of pucks
+    cfg.C_v0 = 1.0;              % initial speed of every puck [m/s], random directions
+    cfg.C_tiltDeg = 5;           % podium tilt [deg]; along-slope gravity = g*sind(C_tiltDeg)
+    cfg.C_startGap = 2.05;       % min. start distance between puck centres [puck radii]
+    cfg.C_maxTries = 1e6;        % give up placing pucks after this many random tries
+
+    % Simulation
+    cfg.C_T = 300;               % simulated time [s]
+    cfg.C_dt = 0.002;            % time step [s]
+    cfg.C_recDt = 0.05;          % recording interval [s] (multiple of C_dt)
+    cfg.C_tEq = 100;             % statistics use t >= C_tEq [s]
+    cfg.C_seed = 1;              % random seed (start positions and directions)
+    cfg.C_maxStepFrac = 0.5;     % warn if a puck can move more than this many radii per step
+
+    % Puck-size study
+    cfg.C_sizeRatios = [0.01 0.03 0.05 0.08];   % C_puckR/C_arenaR values
+    cfg.C_sizeT = 200;           % run time for each size [s]
+    cfg.C_sizeTEq = 50;          % statistics use t >= C_sizeTEq [s]
+    cfg.C_sizeSeed = 100;        % size run k uses seed C_sizeSeed + k
+    cfg.C_sizeBinsY = 20;        % bins along the slope for the size study
+
+    % Speed distribution
+    cfg.C_tShow = 20;            % speed-vs-time map covers 0..C_tShow [s]
+    cfg.C_window = 0.5;          % time window for each speed histogram [s]
+    cfg.C_snapTimes = [0 0.5 1 2 4 8 16];   % start times of speed snapshots [s]
+    cfg.C_speedRange = 4.5;      % speed axis goes to C_speedRange*sigma
+    cfg.C_speedBins = 30;        % bins for speed histograms
+    cfg.C_speedMapBins = 40;     % bins for the speed-vs-time map
+    cfg.C_ksNoise = 1.36;        % KS noise level = C_ksNoise/sqrt(samples) (95% level)
+
+    % Density
+    cfg.C_nBinsY = 30;           % bins along the slope (1D profile)
+    cfg.C_nBins2D = 36;          % bins per side (2D map)
+    cfg.C_fitRange = 0.9;        % straight-line fit uses |y| < C_fitRange*Re
+    cfg.C_edgeCells = 0.75;      % drop 2D cells within this many cell widths of the wall
+    cfg.C_theoryGrid = 4001;     % integration points for the theory curves
+    cfg.C_plotGrid = 400;        % points for smooth curves in figures
+    cfg.C_ratioCut = 0.5;        % downhill/uphill ratio compares y < -C_ratioCut*Re with y > C_ratioCut*Re
+
+    % Steady-state detection
+    cfg.C_steadyWindow = 1;      % window length [s]
+    cfg.C_steadySmooth = 5;      % moving average over this many windows
+    cfg.C_steadyKsFactor = 1.5;  % KS must fall below this factor x late-time level
+    cfg.C_steadyKeTol = 0.05;    % kinetic energy within this fraction of late-time level
+    cfg.C_steadyRefFrac = 0.5;   % late-time level = average over the last C_steadyRefFrac of the run
+
+    % Placement in the Stage 3 world frame (x East, y Up, z North), for Stage 5
+    cfg.C_center = [cfg.x; cfg.y; cfg.z];              % podium centre = Stage 3 target [m]
+    cfg.C_downhillAzimuthDeg = atan2d(-cfg.z, -cfg.x); % downhill faces the launcher [deg]
+
+    % Hit test (Stage 5): hit if centre distance < C_puckR + C_projectileR
+    cfg.C_projectileR = sqrt(cfg.A / pi);   % projectile radius from Stage 2 area [m]
+    cfg.C_aimGrid = 25;          % aim points per side for the hit-probability map
+    cfg.C_aimSigma = 0;          % aiming error (std. dev.) on the podium [m]
+    cfg.C_hitModelGrid = 81;     % points per side to integrate the theory hit model
+
+    % Animation
+    cfg.C_animT = 20;            % animate the first C_animT seconds
+    cfg.C_animStride = 2;        % use every C_animStride-th record
+    cfg.C_animView = '2d';       % '2d' podium frame or '3d' Stage 3 world frame
+    cfg.C_frameRate = 30;        % video frame rate (same as Stages 1-3)
+    cfg.C_puckPolygon = 24;      % points drawn per puck outline
+    cfg.C_animTrack = 1;         % puck whose path is drawn
+    cfg.C_exportDPI = 200;       % resolution of exported PNG figures
+    cfg.C_axisPad = 0.05;        % animation axis padding, fraction of the plotted size (as Stage 3)
+    cfg.C_mapColorMax = 2;       % speed-vs-time map colour scale up to C_mapColorMax x MB peak
+    cfg.C_histYMax = 1.8;        % speed histogram y-axis up to C_histYMax x MB peak
+    cfg.C_errBand = 2;           % convergence plots show +- C_errBand standard errors
+
+    % Tests (smoke_test_C.m and Verifications/Veri_C.m)
+    cfg.C_smokeT = 6;            % smoke test run time [s]
+    cfg.C_smokeN = 12;           % smoke test number of pucks
+    cfg.C_smokeTEq = 2;          % smoke test statistics start [s]
+    cfg.C_smokeAimY = 0.5;       % smoke test aims at y = +-C_smokeAimY*Re
+    cfg.C_smokeXY = [0 0.3 -0.2; 0 0.4 -0.7];   % frame test points [x; y], fractions of Re
+    cfg.C_smokeTol = struct( ... % smoke test pass limits
+        'energy', 1e-9, 'roundoff', 1e-12, 'minGap', 0.9, 'mapSum', 0.5);
+    cfg.C_veriT = 100;           % run time for V1, V2, V4, V5 [s]
+    cfg.C_veriTEq = 30;          % statistics start for V2, V4, V5, V6 [s]
+    cfg.C_veriOneT = 60;         % V3 single-puck run time [s]
+    cfg.C_veriOneX0 = 0.5;       % V3 start radius [fraction of Re]
+    cfg.C_veriOneAngleDeg = 45;  % V3 launch angle from the radial direction [deg]
+    cfg.C_veriOneDtFactor = 10;  % V3 uses C_dt / C_veriOneDtFactor
+    cfg.C_veriSmallRatio = 0.01; % V4 C_puckR/C_arenaR
+    cfg.C_veriSmallSeed = 11;    % V4 random seed
+    cfg.C_veriAimY = -0.6;       % V6 aim point y [fraction of Re]
+    cfg.C_veriTol = struct( ...  % pass if |value - expected| <= tolerance
+        'energy', 1e-9, 'flatSigma', 1e-9, 'flatMeanY', 0.05, ...
+        'flatRatio', 0.15, 'flatKS', 0.03, 'oneSpeed', 1e-9, ...
+        'oneL', 0.02, 'oneRadius', 0.02, 'smallSigma', 0.04, ...
+        'smallSlope', 0.10, 'smallMeanY', 0.03, 'smallRatio', 0.15, ...
+        'dtSigma', 0.05, 'dtMeanY', 0.05, 'hitConv', 0.05, 'hitConvSE', 4);
+    % V6 passes if |p(half the shots) - p(all)| <= max(hitConv, hitConvSE * std. error)
+
 end
 
     
