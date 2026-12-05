@@ -1,0 +1,16 @@
+check,value,expected,tolerance,pass
+V1 energy drift (max |dE|/|E0|),7.12635281401206e-14,0,1e-09,1
+V2 flat: sigma^2_kin / (C_v0^2/2),1.00000000000001,1,1e-09,1
+V2 flat: mean height <y>/Re,0.00129870723970557,0,0.05,1
+V2 flat: downhill/uphill ratio,0.964096580199264,1,0.15,1
+V2 flat: KS speed vs Maxwell-Boltzmann,0.0181278637616675,0,0.03,1
+V3 one puck: speed change (m/s),2.66453525910038e-15,0,1e-09,1
+V3 one puck: angular momentum change / L0,0.000444122672207615,0,0.02,1
+V3 one puck: min radius / d_theory,0.99955985463058,1,0.02,1
+V4 small pucks: sigma^2_kin / sigma^2_theory,1.00631874862509,1,0.04,1
+V4 small pucks: sigma^2_slope / sigma^2_theory,0.99630435163365,1,0.1,1
+V4 small pucks: (<y>_sim - <y>_theory) / Re,-0.00516068534018848,0,0.03,1
+V4 small pucks: downhill/uphill sim / theory,1.06558177359864,1,0.15,1
+V5 dt vs dt/2: sigma^2_kin ratio,0.985101546934752,1,0.05,1
+V5 dt vs dt/2: mean height difference / Re,0.011650630701055,0,0.05,1
+V6 hit prob: |p(half the shots) - p(all)|,0.0324172361091171,0,0.0531540990420029,1
