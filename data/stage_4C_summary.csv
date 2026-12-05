@@ -1,0 +1,2 @@
+numPucks,puckR_over_arenaR,tilt_deg,tEq,t_steady,energy_drift,sig2_kinetic,sig2_density_slope,sig2_theory,KS_speed,meanY_sim,meanY_theory,downhill_uphill_sim,downhill_uphill_theory,best_aim_x,best_aim_y,p_hit_best,p_hit_model
+40,0.05,5,100,1,2.65705681533192e-13,0.634353878684799,0.91408584964716,0.689633356966192,0.010233970769627,-0.199875925861833,-0.264596424042626,3.51953601953602,5.25618435059066,-0.158333333333333,-0.870833333333333,0.557610597350662,0.530915722783144
