@@ -1,0 +1,23 @@
+function puckCenters = getPuckCentersAtTime( ...
+    S, queryTime, arenaRadius, puckRadius, ...
+    podiumCenter, podiumTiltDeg, downhillAzimuthDeg, ...
+    gravityAlongSlope)
+
+%GETPUCKCENTERSATTIME Return physical puck centres in world coordinates.
+%
+% Uses scenarioCStateAtTime for state reconstruction and coordinate
+% transformation. Returns an N-by-3 matrix.
+
+    st = scenarioCStateAtTime( ...
+        S, queryTime, ...
+        arenaRadius, puckRadius, gravityAlongSlope, ...
+        podiumCenter, podiumTiltDeg, downhillAzimuthDeg);
+
+    % Extract world-space positions on the podium surface.
+    surfacePositions = reshape(st.world, 3, []).';
+
+    % Offset each puck centre from the surface by its physical radius.
+    puckCenters = surfacePositions ...
+        + puckRadius * st.B.n.';
+
+end

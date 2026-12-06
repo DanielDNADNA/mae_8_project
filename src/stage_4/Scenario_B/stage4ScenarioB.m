@@ -2,7 +2,7 @@ clear;
 clc;
 close all;
 
-cfg = projectConfig();
+cfg = project_config();
 
 %% Parameters
 

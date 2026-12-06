@@ -1,0 +1,17 @@
+My thoughts on how to organize the contributions of stage 5
+
+Fire from a launcher outside the arena --- w/ wind fluctuations --- stage 3 necessary
+
+stage 4a. puck.m : simulates the trajectory of a single puck
+                takes in area radius, puck radius, initial position, initial velocity
+                number of wall collisison to simulate
+                -> 
+                position at each collision, velocity after collision, time
+                No external forces
+
+            puckPositionAtTime.m : position at arbitrary time (assumes piecewise linear movement)
+
+stage 4b. circular obstacles, puck region, obstructions, puck trajectories, elastic collision
+        initial conditions, puck positions at time, initial condition uncertainty,
+
+stage 4c. multiple pucks, puck puck collisions, gravity on podium, speed distribution

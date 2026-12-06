@@ -1,7 +1,7 @@
 % stores paths and variables
 % use relative paths
 
-function cfg = projectConfig()
+function cfg = config_project()
 
     % Directory containing config_project.m
     configDir = fileparts(mfilename('fullpath'));
@@ -35,6 +35,9 @@ function cfg = projectConfig()
     cfg.m = 0.145;
     cfg.k = (cfg.rho * cfg.drag * cfg.A) ... 
         / (2 * cfg.m);
+
+    % for use in stage 5 only
+    cfg.projectile_radius = sqrt(cfg.A / pi);
 
     % Not yet integrated into stage 2: 
     % ODE solver configuration
@@ -195,6 +198,53 @@ function cfg = projectConfig()
         'dtSigma', 0.05, 'dtMeanY', 0.05, 'hitConv', 0.05, 'hitConvSE', 4);
     % V6 passes if |p(half the shots) - p(all)| <= max(hitConv, hitConvSE * std. error)
 
+    %% Stage 5 
+    
+    cfg.launcher_hori_dist = 3.0; % Horizontal distance of the launcher to the podium.  
+    cfg.launcher_vert_dist = 5.0; % Vertical distance of the launcher to the podium
+    cfg.bearing_deg = 90; % Determines one which side of the arena the launcher is
+
+    cfg.monteCarlo_seed = 1964; % Arbitrary random seed. Static
+
+    cfg.monteCarlo_theta_values = [78 82 86 90];
+    cfg.monteCarlo_azimuth_values = 240:10:300;
+
+    cfg.monteCarlo_num_shots = 50; % Arbitrary number of shots --- will be tested
+    cfg.monteCarlo_fire_time_range = [0, 100]; 
+
+    % Optional convergence analysis
+    % Empty means only return the final results.
+    cfg.monteCarlo_checkpoint_interval = [10]; 
+
+    cfg.monteCarlo_num_valid_trajectories = 30;
+    cfg.monteCarlo_max_attempts = 1500;
+
+    % Root-centered launch-angle exploration
+
+    cfg.monteCarlo_theta_range_deg = 10;
+    cfg.monteCarlo_theta_step_deg = 2;
+
+    cfg.monteCarlo_azimuth_range_deg = 20;
+    cfg.monteCarlo_azimuth_step_deg = 5;
+
+    % Calibration accuracy
+    cfg.monteCarlo_calibration_tolerance_m = 0.01;
+
+    cfg.arena_rad = 10;
+    cfg.puck_rad = 0.20;
+    cfg.arena_center = [5; 5; 5];
+    cfg.puck_v0 = 4;
+    cfg.puck_deg0 = 27;
+
+    cfg.puck_initial_pos = [-5; 0]; % Initial position relative to arena center [m]
+    cfg.puck_bounce_max = 200;      % Maximum number of wall collisions
+
+    % Columns: [u, v, radius, height]
+    cfg.obst = [
+        -3.0, -1.0, 0.75, 1.0;
+        2.0,  1.5, 0.60, 0.8;
+        0.0, -3.0, 0.50, 1.2
+    ];
 end
 
     
