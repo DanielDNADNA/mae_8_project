@@ -3,7 +3,7 @@ Check	                        | Value	   | Expected | Tolerance | Pass
 Initial Speed (m/s)	          | 4.000000 | 4.000000 | 1e-6      | ✓
 Maximum Speed (m/s)	          | 4.000000 | 4.000000	| 1e-6    	| ✓
 Minimum Speed (m/s)	          | 4.000000 | 4.000000	| 1e-6      | ✓
-Speed Variation (m/s)	        | 2.66e-15 | 0        | 1e-9	    | ✓
+Speed Variation (m/s)	       | 2.66e-15 | 0        | 1e-9	    | ✓
 Mean Speed (m/s)              | 4.000000 | 4.000000 | 1e-6 	    | ✓
 Kinetic Energy Drift          | 1.33e-15 | 0        | 1e-9      | ✓
 Final/Initial Speed Ratio	    | 1.000000 | 1.000000	| 1e-6      | ✓
