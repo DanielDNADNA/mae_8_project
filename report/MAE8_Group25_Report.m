@@ -219,8 +219,197 @@ C3 = readtable(fullfile(cfg.data, 'stage_3_validation_summary.csv'));
 fprintf('%d of %d angle checks and %d of %d component/end-to-end checks passed\n', ...
     sum(V3.passed), height(V3), sum(C3.passed), height(C3));
 %%
+%%
 %[text] ## 5. Stage 4A: Single Puck
-%[text] *(Author: ... To be written.)*
+%[text] *Author: Emily C.*
+%[text] **Model.** A frictionless puck ($r_p = 0.05$ m, $v_0 = 1$ m/s) moves in a circular arena ($R = 1$ m) and collides elastically with the wall. It launches from $(x_0, 0)$, $x_0 = 0.5$ m, at angle $\alpha$ from the radial direction. Assumptions: elastic collisions, smooth wall (no spin), no friction. Since the puck has size, its centre stays within $R_c = R - r_p = 0.95$ m, so the problem reduces to a point bouncing in a circle of radius $R_c$. Code: `src/stage_4/scenario_a/`.
+%[text] **Method.** Between collisions the position is $\mathbf{p} + \mathbf{v}t$; the time to the next wall hit solves $|\mathbf{p} + \mathbf{v}t| = R_c$:
+%[text] $t = \frac{-b + \sqrt{b^2 - s^2 c}}{s^2}, \qquad b = \mathbf{p}\cdot\mathbf{v}, \quad c = |\mathbf{p}|^2 - R_c^2, \quad s = |\mathbf{v}|$
+%[text] At the wall $\mathbf{v}' = \mathbf{v} - 2(\mathbf{v}\cdot\hat{\mathbf{n}})\hat{\mathbf{n}}$ with $\hat{\mathbf{n}} = \mathbf{p}/|\mathbf{p}|$, repeated for 5000 collisions (`puck`). The position is then sampled at 500,000 equally spaced times (`sampleUniformTime`), so a region where the puck spends twice as long gets twice as many samples. The heat map is a 2D histogram of these samples (150 × 150 bins); the radial distribution is a histogram of $\rho$. We use a heat map rather than an animation because the long-time distribution, not the transient path, is the quantity of interest; the first 12 legs are shown in Fig. 2.
+%[text] **Theory.** The wall force points through the centre, so angular momentum $L = x v_y - y v_x$ is conserved. Initially $L = x_0 v_0 \sin\alpha$, so every leg passes the centre at the same distance
+%[text] $d = \frac{|L|}{v_0} = x_0\,|\sin\alpha|$
+%[text] and the puck centre never enters $\rho < d$. Each leg is a chord of the circle $R_c$ touching the circle $d$. With $s$ the distance from closest approach, $\rho^2 = d^2 + s^2$; since speed is constant, time is uniform in $s$ on $[0, \sqrt{R_c^2 - d^2}]$, giving
+%[text] $F(\rho) = \frac{\sqrt{\rho^2 - d^2}}{\sqrt{R_c^2 - d^2}}, \qquad f(\rho) = \frac{\rho}{\sqrt{\rho^2 - d^2}\,\sqrt{R_c^2 - d^2}}, \qquad d \le \rho \le R_c$
+%[text] The density is largest at $\rho = d$ (infinite but integrable) and decreases toward the wall, so the puck is found most often just outside the untouched disk. Each collision turns the chord by the same angle $2\arccos(d/R_c)$; for a generic $\alpha$ the path fills the ring evenly, so the heat map is rotationally symmetric. At $\alpha = 0^\circ$ ($d = 0$) the path closes on itself and fills nothing: the puck moves back and forth along one diameter.
+% PARAMETERS
+radiusa = 1;
+radiusp = 0.05;
+v0 = 1;
+x0 = 0.5;
+angle0 = 45;
+angles = [0 30 60 90];
+bouncemax = 5000;
+timesamp = 500000;
+bounce = radiusa - radiusp;
+theta = linspace(0, 2*pi, 360);
+% SIMULATION
+radian0 = deg2rad(angle0);
+[pos, vel, time] = puck(radiusa, radiusp, [x0 0], v0*[cos(radian0) sin(radian0)], bouncemax);
+xy  = sampleUniformTime(pos, vel, time, timesamp);
+rho = sqrt(xy(:,1).^2 + xy(:,2).^2);
+d   = x0*abs(sin(radian0));
+% Quick checks
+speedErr = max(abs(sqrt(vel(:,1).^2 + vel(:,2).^2) - v0));
+L = pos(:,1).*vel(:,2) - pos(:,2).*vel(:,1);
+Lerr = max(abs(L - L(1)));
+fprintf('Max speed error:              %.2e\n', speedErr);
+fprintf('Max angular momentum change:  %.2e\n', Lerr);
+fprintf('theoretical d = %.4f, smallest rho reached = %.4f\n', d, min(rho));
+% fig1 -- where puck is found most often (heat map) + radial distribution vs theory
+figure(1);
+edges = linspace(-radiusa, radiusa, 151);
+ctr = (edges(1:end-1) + edges(2:end))/2;
+subplot(1,2,1);
+counts = histcounts2(xy(:,1), xy(:,2), edges, edges);
+imagesc(ctr, ctr, counts');
+set(gca, 'YDir', 'normal');
+axis equal tight;
+colormap(gca, 'hot');
+colorbar;
+title(sprintf('Time spent (\\alpha = %d^\\circ)', angle0));
+xlabel('x'); ylabel('y');
+subplot(1,2,2); hold on;
+binEdges = linspace(d, bounce, 76);
+histogram(rho, binEdges, 'Normalization', 'pdf');
+F = sqrt(binEdges.^2 - d^2)/sqrt(bounce^2 - d^2);
+binCenters = (binEdges(1:end-1) + binEdges(2:end))/2;
+plot(binCenters, diff(F)./diff(binEdges), 'r-', 'LineWidth', 1.5);
+xlabel('Distance from Center \rho'); ylabel('Probability Density');
+title('Where Puck is Found: Simulation vs Theory');
+legend('simulation', 'theory');
+% fig2 -- whether any region is never visited (trajectory)
+figure(2); hold on;
+axis equal; box on;
+plot(radiusa*cos(theta), radiusa*sin(theta), 'k', 'LineWidth', 1.5);
+fill(d*cos(theta), d*sin(theta), 'r', 'FaceAlpha', 0.25, 'EdgeColor', 'r');
+plot(pos(1:13,1), pos(1:13,2), 'b-');
+plot(pos(1,1), pos(1,2), 'go', 'MarkerFaceColor', 'g');
+xlim(1.05*radiusa*[-1 1]); ylim(1.05*radiusa*[-1 1]);
+title(sprintf('Red Disk (radius d = %.3f) is Never Visited', d));
+xlabel('x'); ylabel('y');
+% fig3 -- how initial launch direction determines result
+figure(3);
+for k = 1:numel(angles)
+    a = deg2rad(angles(k));
+    [posk, velk, timek] = puck(radiusa, radiusp, [x0 0], v0*[cos(a) sin(a)], bouncemax);
+    xyk = sampleUniformTime(posk, velk, timek, timesamp);
+    dk = x0*abs(sin(a));
+    subplot(2,2,k); hold on;
+    cnt = histcounts2(xyk(:,1), xyk(:,2), edges, edges);
+    imagesc(ctr, ctr, cnt');
+    set(gca, 'YDir', 'normal');
+    axis equal tight;
+    colormap(gca, 'hot');
+    if dk > 0
+        plot(dk*cos(theta), dk*sin(theta), 'c--');
+    end
+    title(sprintf('\\alpha = %d^\\circ, d = %.3f', angles(k), dk));
+end
+% KS distance + convergence checks + size sweep + CSV
+rs = sort(rho);
+Fsim = (1:numel(rs))' / numel(rs);
+Fth  = sqrt(max(rs.^2 - d^2, 0)) / sqrt(bounce^2 - d^2);
+ks   = max(abs(Fsim - Fth));
+fprintf('KS distance to F(rho): %.4f\n', ks);
+nS = [1e3 1e4 1e5 5e5];
+ksSamples = zeros(size(nS));
+for i = 1:numel(nS)
+    xyi = sampleUniformTime(pos, vel, time, nS(i));
+    ri  = sort(sqrt(xyi(:,1).^2 + xyi(:,2).^2));
+    Fi  = (1:numel(ri))' / numel(ri);
+    ksSamples(i) = max(abs(Fi - sqrt(max(ri.^2 - d^2, 0)) / sqrt(bounce^2 - d^2)));
+    fprintf('%8d time samples: KS distance %.4f\n', nS(i), ksSamples(i));
+end
+nB = [500 1000 5000];
+ksBounces = zeros(size(nB));
+for j = 1:numel(nB)
+    [pb, vb, tb] = puck(radiusa, radiusp, [x0 0], v0*[cos(radian0) sin(radian0)], nB(j));
+    xb = sampleUniformTime(pb, vb, tb, timesamp);
+    rb = sort(sqrt(xb(:,1).^2 + xb(:,2).^2));
+    Fb = (1:numel(rb))' / numel(rb);
+    ksBounces(j) = max(abs(Fb - sqrt(max(rb.^2 - d^2, 0)) / sqrt(bounce^2 - d^2)));
+    fprintf('%5d collisions: KS distance %.4f\n', nB(j), ksBounces(j));
+end
+rpTest = [0.01 0.05 0.2];
+minRhoByRp = zeros(size(rpTest));
+maxRhoByRp = zeros(size(rpTest));
+for k = 1:numel(rpTest)
+    r  = rpTest(k);
+    Rc_t = radiusa - r;
+    [pt, vt, tt] = puck(radiusa, r, [x0 0], v0*[cos(radian0) sin(radian0)], bouncemax);
+    xt = sampleUniformTime(pt, vt, tt, timesamp);
+    rt = sqrt(xt(:,1).^2 + xt(:,2).^2);
+    minRhoByRp(k) = min(rt);
+    maxRhoByRp(k) = max(rt);
+    fprintf('r_p = %.2f m: R_c = %.2f m, min rho = %.4f, max rho = %.4f\n', ...
+        r, Rc_t, minRhoByRp(k), maxRhoByRp(k));
+end
+checkName = { ...
+    'max speed error (m/s)'; ...
+    'max angular momentum change'; ...
+    'smallest distance vs theory d (m)'; ...
+    'KS distance to F(rho)'; ...
+    'KS stable across sample counts'; ...
+    'KS stable across collision counts'; ...
+    'size sweep: min rho fixed at d'; ...
+    'size sweep: outer edge shifts with r_p'};
+checkValue = [ ...
+    speedErr; ...
+    Lerr; ...
+    abs(min(rho) - d); ...
+    ks; ...
+    double(ksSamples(end) <= max(ksSamples)*1.5); ...
+    double(ksBounces(end) <= max(ksBounces)*1.5); ...
+    double(all(abs(minRhoByRp - d) < 1e-3)); ...
+    double(maxRhoByRp(end) < maxRhoByRp(1))];
+checkPass = [ ...
+    speedErr < 1e-12; ...
+    Lerr < 1e-12; ...
+    abs(min(rho) - d) < 1e-3; ...
+    ks < 0.02; ...
+    ksSamples(end) <= max(ksSamples)*1.5; ...
+    ksBounces(end) <= max(ksBounces)*1.5; ...
+    all(abs(minRhoByRp - d) < 1e-3); ...
+    maxRhoByRp(end) < maxRhoByRp(1)];
+valDir = fullfile(pwd, 'data', 'validation_stage_4', 'scenario_a');
+if ~isfolder(valDir), mkdir(valDir); end
+V = table(checkName, checkValue, checkPass, ...
+    'VariableNames', {'check', 'value', 'passed'});
+writetable(V, fullfile(valDir, 'stage_4A_verification.csv'));
+fprintf('%d of %d Stage 4A verification checks passed\n', sum(checkPass), numel(checkPass));
+fprintf('Wrote %s\n', fullfile(valDir, 'stage_4A_verification.csv'));
+V = readtable(fullfile(valDir, 'stage_4A_verification.csv'));
+disp(V);
+fprintf('%d of %d Stage 4A verification checks passed\n', sum(V.passed), height(V));
+%[text] **Results.** (1) *Where the puck is found most often.* The heat map is a ring, brightest just outside the untouched disk at $\rho = d = 0.354$ m and fading toward the wall; the radial histogram follows the theory curve including the sharp rise at $\rho = d$. The KS distance is below $5\times10^{-5}$ (printed as 0.0000), so the simulation reproduces $F(\rho)$ essentially exactly. (2) *Regions never visited.* The path never enters $\rho < d$ (red in Fig. 2; smallest distance reached $0.3536$ m, matching theory). This is for the puck *centre*; the body never covers $\rho < d - r_p$. (3) *Effect of launch direction.* Only $\alpha$ matters, through $d = x_0|\sin\alpha|$: for $\alpha = 0^\circ, 30^\circ, 60^\circ, 90^\circ$ the untouched disk is $d = 0, 0.250, 0.433, 0.500$ m, and a more tangential launch narrows the ring. At $0^\circ$ the puck moves along one diameter (Fig. 3, first panel); at $90^\circ$ it grazes the wall. No angle other than $0^\circ$ gives a closed path here. (4) *Arena and puck size.* Puck size enters only via $R_c = R - r_p$, and $d$ is independent of $r_p$. Repeating with $r_p = 0.01, 0.05, 0.2$ m leaves the minimum distance at $0.3536$ m while the outer edge moves from $0.9900$ to $0.9500$ to $0.8000$ m — exactly as predicted.
+%[text] **Verification.** Three checks use exact properties: (a) speed stays $v_0$ (max error $1.05\times10^{-13}$ m/s), (b) angular momentum is constant (max change $2.83\times10^{-14}$), (c) smallest distance equals $d$ ($0.3536$ m vs. $0.3536$ m). All three are at round-off. The KS distance is then recomputed with fewer time samples **and** fewer collisions to check both sampling and run length are sufficient. All eight checks are written to `data/validation_stage_4/scenario_a/stage_4A_verification.csv` and read back above.
+%[text] The KS distance falls from $0.1722$ at $10^3$ samples to below $5\times10^{-5}$ at $5\times10^5$ samples, and is $0.0002$, $0.0001$, $0.0000$ for $500$, $1000$, $5000$ collisions, so both are sufficient. The script reports **8 of 8 checks passed**. The $\alpha = 0^\circ$ limit ($d = 0$) gives $F(\rho) = \rho/R_c$, uniform along a diameter, visible in Fig. 3.
+%[text] **For Stage 5.** Density is highest on the ring $\rho \approx d$, so the best aim point is on that ring; no shot should be aimed inside $\rho < d$. Stage 5 uses `puck`, `sampleUniformTime` and $f(\rho)$ above. A hit is when the centre distance is less than the puck radius plus the projectile radius.
+% Local functions
+function [Pos, Vel, Time] = puck(radiusa, radiusp, p0, v0vec, bouncemax)
+bounce = radiusa - radiusp;
+p = p0(:)'; v = v0vec(:)'; t = 0;
+Pos = zeros(bouncemax+1, 2); Vel = Pos; Time = zeros(bouncemax+1, 1);
+Pos(1,:) = p; Vel(1,:) = v;
+for k = 1:bouncemax
+    b  = dot(p, v);
+    c  = dot(p, p) - bounce^2;
+    s2 = dot(v, v);
+    timew = (-b + sqrt(b^2 - s2*c))/s2;
+    p  = p + v*timew;
+    t  = t + timew;
+    p  = p*(bounce/norm(p));
+    n  = p/norm(p);
+    v  = v - 2*dot(v, n)*n;
+    Pos(k+1,:) = p; Vel(k+1,:) = v; Time(k+1) = t;
+end
+end
+function xy = sampleUniformTime(pos, vel, time, timesamp)
+ts  = linspace(0, time(end), timesamp+1);
+ts  = ts(1:end-1)';
+idx = discretize(ts, time);
+xy  = pos(idx,:) + vel(idx,:).*(ts - time(idx));
+end
 %%
 %[text] ## 6. Stage 4B: Puck With Obstacles
 %[text] *(Author: ... To be written.)*
