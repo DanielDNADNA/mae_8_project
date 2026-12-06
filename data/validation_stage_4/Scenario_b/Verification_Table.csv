@@ -1,4 +1,4 @@
-Check	                        | Value	   | Expected | Tolerance | Pass
+Check	                      | Value	   | Expected | Tolerance | Pass
 
 Initial Speed (m/s)	          | 4.000000 | 4.000000 | 1e-6      | ✓
 Maximum Speed (m/s)	          | 4.000000 | 4.000000	| 1e-6    	| ✓
