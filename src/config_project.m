@@ -63,6 +63,8 @@ function cfg = config_project()
     % ground level; perpendicular to x
     cfg.z = 5;
 
+    %% STAGE 4 - Scenario A (1 Puck in Empty Circular Arena)
+
 
         %% STAGE 4 - Scenario B
 
