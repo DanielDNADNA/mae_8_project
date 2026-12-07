@@ -31,6 +31,7 @@ cfg = config_project();
 %[text] **Method.** Eliminating $t$ gives the trajectory $y = x\\tan\\theta - \\frac{g x^2}{2 v\_0^2\\cos^2\\theta}$. Using $1/\\cos^2\\theta = 1 + \\tan^2\\theta$ turns this into a quadratic in $\\tan\\theta$, so the launch angles are found exactly (`launch_angle.m`):
 %[text] $\\tan\\theta = \\frac{v\_0^2}{g x\_T}\\left(1 \\pm \\sqrt{1 - \\frac{2 g y\_T}{v\_0^2} - \\frac{g^2 x\_T^2}{v\_0^4}}\\right)$
 %[text] If the number under the square root is negative the target is out of reach; if it is zero there is one angle; otherwise there are two (a low and a high shot). The time to reach the target is $t\_T = x\_T/(v\_0\\cos\\theta)$. `trajectory_data.m` samples the path at 200 points up to $t\_T$, and `animate_trajectory.m` saves it as an MP4 video in `animations/`.
+%[text] Assumptions: we are launching a point projectile with no drag and no wind.
 theta1 = sort(launch_angle(cfg.v0, cfg.x, cfg.y));
 tTarget1 = cfg.x ./ (cfg.v0 * cos(theta1));
 for i = 1:numel(theta1)
@@ -139,6 +140,7 @@ for i = 1:numel(theta1)
         rad2deg(theta1(i)), maxErr12(i));
 end
 fprintf('Drag-free check passed: %d\n', all(maxErr12 <= 1e-3));
+%[text] Assumptions: only quadratic air drag exists, no wind. Still a point projectile. Linear drag may be more appropriate with slower objects. That would require additional physics considerations. 
 %%
 %[text] ## 4. Stage 3: Wind and 3D Targeting
 %[text] *Author: Daniel*
@@ -228,6 +230,7 @@ disp(V3(:, {'reference_stage', 'root_index', 'reference_theta_deg', ...
 C3 = readtable(fullfile(cfg.data, 'stage_3_validation_summary.csv'));
 fprintf('%d of %d angle checks and %d of %d component/end-to-end checks passed\n', ...
     sum(V3.passed), height(V3), sum(C3.passed), height(C3));
+% Additional assumptions: still quadratic drag, gustless winds, winds have no vertical component, winds are constant over flight time. 
 %%
 %%
 %%
