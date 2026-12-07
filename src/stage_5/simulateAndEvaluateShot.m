@@ -3,7 +3,7 @@ function result = simulateAndEvaluateShot( ...
     launch_time, tspan, launcher_position, ...
     surface_point, surface_normal, ...
     projectile_radius, puck_radius, ...
-    fire_time, puck_state_fcn, podium_basis)
+    fire_time, puck_state_fcn, podium_basis, obstacles)
 %SIMULATEANDEVALUATESHOT Simulate and evaluate one projectile shot.
 %
 % Inputs:
@@ -44,6 +44,26 @@ function result = simulateAndEvaluateShot( ...
 %   The original 13-input interface remains supported when no obstacles
 %   are configured. The optional podium_basis argument is appended.
 
+     %% 1. Resolve optional scenario inputs
+
+    % The 14th input is the optional podium basis.
+    if nargin < 14
+        podium_basis = [];
+    end
+
+    % The 15th input explicitly specifies scenario obstacles.
+    % Only fall back to cfg.obst for older callers that do not
+    % supply the 15th argument.
+
+    if nargin < 15
+
+        if isfield(cfg,'obst') && ~isempty(cfg.obst)
+            obstacles = cfg.obst;
+        else
+            obstacles = zeros(0,4);
+        end
+
+    end
 
     %% Validate inputs
 
@@ -75,26 +95,9 @@ function result = simulateAndEvaluateShot( ...
         error('puck_state_fcn must be a function handle.');
     end
 
-    %% Resolve obstacle configuration
+     %% 3. Use resolved scenario obstacle geometry
 
-    % Obstacles are optional. Existing configurations without cfg.obst
-    % continue to operate without obstacle collision detection.
-
-    if isfield(cfg, 'obst') && ~isempty(cfg.obst)
-
-        obst = cfg.obst;
-
-    else
-
-        obst = zeros(0, 4);
-
-    end
-
-    % Optional podium basis, appended to preserve the original interface.
-
-    if nargin < 14 || isempty(podium_basis)
-        podium_basis = [];
-    end
+    obst = obstacles;
 
     %% Validate podium basis
 

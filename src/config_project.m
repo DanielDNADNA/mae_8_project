@@ -63,8 +63,6 @@ function cfg = config_project()
     % ground level; perpendicular to x
     cfg.z = 5;
 
-    %% STAGE 4 - Scenario A (1 Puck in Empty Circular Arena)
-
 
         %% STAGE 4 - Scenario B
 
@@ -206,7 +204,12 @@ function cfg = config_project()
     cfg.launcher_vert_dist = 5.0; % Vertical distance of the launcher to the podium
     cfg.bearing_deg = 90; % Determines one which side of the arena the launcher is
 
+    cfg.stage5.scenario = "C";  % "A", "B", or "C"
+    cfg.stage5.maxFlightTime = 10;
+
     cfg.monteCarlo_seed = 1964; % Arbitrary random seed. Static
+
+    cfg.stage5.puckTimeStep = 0.01;  % Scenario B puck simulation timestep [s]
 
     cfg.monteCarlo_theta_values = [78 82 86 90];
     cfg.monteCarlo_azimuth_values = 240:10:300;
@@ -247,6 +250,37 @@ function cfg = config_project()
         2.0,  1.5, 0.60, 0.8;
         0.0, -3.0, 0.50, 1.2
     ];
+
+    %% Stage 5 — Scenario C configuration
+
+    cfg.stage5.scenarioC.arenaRadius = 1.0;
+    cfg.stage5.scenarioC.puckRadius = 0.05;
+
+    cfg.stage5.scenarioC.numPucks = 40;
+    cfg.stage5.scenarioC.initialSpeed = 1.0;
+
+    cfg.stage5.scenarioC.podiumTiltDeg = 5;
+    cfg.stage5.scenarioC.downhillAzimuthDeg = 0;
+
+    cfg.stage5.scenarioC.initialSpacingFactor = 2.05;
+    cfg.stage5.scenarioC.maxPlacementAttempts = 1e6;
+
+    cfg.stage5.scenarioC.simulationTimeStep = 0.002;
+    cfg.stage5.scenarioC.recordTimeStep = 0.05;
+
+    cfg.stage5.scenarioC.simulationDuration = 300;
+    cfg.stage5.scenarioC.randomSeed = 1;
+
+    cfg.stage5.scenarioC.gravity = 9.81;
+
+    %% Scenario C statistical ensemble
+
+    cfg.stage5.scenarioC.numEnsembleRealizations = 20;
+    cfg.stage5.scenarioC.ensembleSeed = 1001;
+
+    cfg.stage5.scenarioC.occupancyTimeSampleStep = 0.05;
+    cfg.stage5.scenarioC.occupancyGridStep = 0.025;
+    cfg.stage5.scenarioC.occupancyTimeBinWidth = 1.0;
 end
 
     
