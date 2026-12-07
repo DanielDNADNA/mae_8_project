@@ -427,7 +427,6 @@ fprintf('%d of %d verification checks passed\n', sum(V.pass), height(V));
 %[text] **For Stage 5.** Aim at the downhill side (highest density) and fire after the steady-state time. Stage 5 uses `simulateScenarioC`, `steadyTimeC`, `densityC`, `puckStateAtTimeC` and `podiumToWorld`. A hit is when the centre distance is less than the puck radius plus the projectile radius.
 %%
 %[text] ## 8. Stage 5: Hitting a Moving Target
-%[text] *Author: Daniel (code). Report text drafted by Jiale (Lexi X.) from Daniel's code and notes.*
 %[text] **Problem.** Fire from a launcher outside the arena and hit the roaming pucks of Stage 4. We control the launch angles and the firing time; the Stage 3 wind acts on the projectile. Because repeated collisions make the puck motion chaotic, we cannot predict exactly where a puck will be at impact, so the aiming strategy has to use the puck statistics from Stage 4.
 %[text] **Model and assumptions.** The final strategy is applied to the Scenario C podium (40 pucks, $R = 1$ m, $r = 0.05$ m, tilt $5^\\circ$), centred on the Stage 3 target $(5, 5, 5)$ m. The launcher is 3 m from the podium horizontally and 5 m above its surface (`launcher\_hori\_dist`, `launcher\_vert\_dist` in `config\_project.m`). The projectile is the Stage 2 baseball (radius $r\_p = \\sqrt{A/\\pi} = 0.0365$ m) with quadratic drag and the interpolated Stage 3 wind; puck time $t = 0$ is 12:00 on 18 November 2025, and the firing time can be chosen anywhere in $[0, 100]$ s. **Hit criterion:** when the projectile reaches the podium surface, it hits if the distance between its centre and any puck centre is less than $r + r\_p = 0.087$ m. Both centres sit above the surface by their own radii, so this is a distance below 0.085 m in the podium plane.
 %[text] **Method: how the aiming strategy developed.**
@@ -557,7 +556,6 @@ title('Convergence at the best target', 'FontWeight', 'normal');
 sgtitle('Fig. 5-3: Stage 5 verification', 'FontSize', 11);
 %[text] All 27 unit tests pass. The impact point agrees with the `ode45` reference to about 0.03 mm in position and less than 0.001 ms in time for every output step, and the impact point lies on the contact surface to within about $10^{-12}$ mm, so the impact detection does not depend on how finely the trajectory is sampled. The hit-probability estimate jumps around for the first few realizations (1.00, 0.50, 0.33), then settles between about 0.75 and 0.83 from 10 realizations on and ends at 0.80, while the confidence interval keeps narrowing. Twenty realizations are still few, so the interval (0.58 to 0.92) is wide; more realizations would narrow it.
 %[text] **Limitations.** The 20 puck systems are independent but finite, so the hit probability is only known to about $\\pm 0.17$. The wind follows the interpolated hourly data without random gusts, and the launcher has no aiming error, so the real hit rate would likely be lower.
-%[text] **AI tools.** This section's text was drafted with Claude from Daniel's code and notes.
 %%
 %[text] ## 9. Team Reflection
 %[text] *(Each member writes their own part.)*
