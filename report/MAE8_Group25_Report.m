@@ -263,7 +263,7 @@ fprintf('Max speed error:              %.2e\n', speedErr);
 fprintf('Max angular momentum change:  %.2e\n', Lerr);
 fprintf('theoretical d = %.4f, smallest rho reached = %.4f\n', d, min(rho));
 % fig1
-figure('Color', 'w');
+figure(1);
 edges = linspace(-radiusa, radiusa, 151);
 ctr = (edges(1:end-1) + edges(2:end))/2;
 subplot(1,2,1);
@@ -280,14 +280,14 @@ plot(binCenters, diff(F)./diff(binEdges), 'r-', 'LineWidth', 1.5);
 xlabel('Distance from Center \rho'); ylabel('Probability Density');
 title('Where Puck is Found: Simulation vs Theory'); legend('simulation', 'theory');
 % fig2
-figure('Color', 'w'); hold on; axis equal; box on;
+figure(2); hold on; axis equal; box on;
 plot(radiusa*cos(theta), radiusa*sin(theta), 'k', 'LineWidth', 1.5);
 fill(d*cos(theta), d*sin(theta), 'r', 'FaceAlpha', 0.25, 'EdgeColor', 'r');
 plot(pos(1:13,1), pos(1:13,2), 'b-'); plot(pos(1,1), pos(1,2), 'go', 'MarkerFaceColor', 'g');
 xlim(1.05*radiusa*[-1 1]); ylim(1.05*radiusa*[-1 1]);
 title(sprintf('Red Disk (radius d = %.3f) is Never Visited', d)); xlabel('x'); ylabel('y');
 % fig3
-figure('Color', 'w');
+figure(3);
 for k = 1:numel(angles)
     a = deg2rad(angles(k));
     [posk, velk, timek] = puck(radiusa, radiusp, [x0 0], v0*[cos(a) sin(a)], bouncemax);
@@ -355,175 +355,12 @@ idx = discretize(ts, time); xy = pos(idx,:) + vel(idx,:).*(ts - time(idx));
 end
 %%
 %[text] ## 6. Stage 4B: Puck With Obstacles
-%[text] *Author: Jacob Mears*
-
-%[text] **Model.** A single frictionless puck moves inside a circular arena containing several fixed circular obstacles. The puck undergoes perfectly elastic collisions with both the arena boundary and the obstacles. The puck begins with an initial speed of 4.0 m/s and an initial launch angle of 27°. Obstacle positions and sizes remain fixed throughout the simulation. Motion is calculated using a time-stepping approach with a timestep of 0.01 s over a total simulation time of 500 s. Code: `src/stage_4/scenario_b/`; parameters are defined in the Stage 4 Scenario B script.
-
-%[text] **Theory.** For perfectly elastic collisions, the velocity vector reflects about the surface normal according to
-%[text] $$\mathbf{v}_{new}=\mathbf{v}-2(\mathbf{v}\cdot\mathbf{\hat n})\mathbf{\hat n}$$
-%[text] while preserving the speed magnitude. Therefore, kinetic energy and speed should remain constant throughout the simulation. The fixed obstacles alter the puck's trajectory by introducing additional collision events, producing complex motion patterns and nonuniform spatial distributions while maintaining energy conservation. Position heat maps and histograms can be used to identify preferred travel paths and regions of higher trajectory density created by the obstacle arrangement.
-
-%[text] The simulation below steps the puck forward with time step `dt` for `T` seconds (values from `config\_project.m`), using `handleWallCollision.m` and `handleObstacleCollisions.m` from `src/stage\_4/Scenario\_B`. It is the same loop as `stage4ScenarioB.m`, without the animation, so the report runs quickly.
-cfgB = config_project();
-arenaR = cfgB.arenaR;
-puckR = cfgB.puckR;
-dt = cfgB.dt;
-T = cfgB.T;
-obstacles = cfgB.obstacles;
-pos = cfgB.initialPos;
-vel = cfgB.stage4Speed * [cos(cfgB.stage4Theta); sin(cfgB.stage4Theta)];
-
-N = floor(T / dt);
-traj = zeros(N, 2);
-speedHistory = zeros(N, 1);
-for n = 1:N
-    pos_new = pos + vel * dt;
-    [pos_new, vel] = handleWallCollision(pos, pos_new, vel, arenaR, puckR, dt);
-    [pos_new, vel] = handleObstacleCollisions(pos_new, vel, obstacles, puckR);
-    pos = pos_new;
-    traj(n, :) = pos';
-    speedHistory(n) = norm(vel);
-end
-
-figure('Color', 'w');
-thB = linspace(0, 2*pi, 300);
-plot(arenaR * cos(thB), arenaR * sin(thB), 'k-', 'LineWidth', 1.5);
-hold on;
-for j = 1:size(obstacles, 1)
-    fill(obstacles(j, 1) + obstacles(j, 3) * cos(thB), ...
-        obstacles(j, 2) + obstacles(j, 3) * sin(thB), [0.6 0.6 0.6], 'EdgeColor', 'k');
-end
-plot(traj(:, 1), traj(:, 2), 'b-', 'LineWidth', 0.3);
-plot(cfgB.initialPos(1), cfgB.initialPos(2), 'go', 'MarkerFaceColor', 'g');
-plot(traj(end, 1), traj(end, 2), 'ro', 'MarkerFaceColor', 'r');
-axis equal;
-xlabel('x (m)');
-ylabel('y (m)');
-legend('arena wall', 'obstacles', '', '', '', 'trajectory', 'start', 'end', 'Location', 'eastoutside');
-title(sprintf('Puck trajectory with obstacles (%g s)', T), 'FontWeight', 'normal');
-
-%% The following figures and verifications are referenced in this report and thus are included in my anaysis.
-
-%[text] In addition to the trajectory visualization, statistical analyses were performed to better understand the puck's motion throughout the simulation. A position occupancy heat map and histograms of the x-position, y-position, and speed distributions were generated from the recorded trajectory data. The heat map identifies regions of the arena that were visited more frequently, while the position histograms quantify the puck's spatial distribution. The speed histogram provides a visual verification that the puck's speed remained constant despite numerous collisions with walls and obstacles.
-%[text] The occupancy heat map shows whether the puck explored the arena uniformly or spent more time in specific regions. Higher trajectory densities indicate preferred paths caused by the arrangement of obstacles. The x- and y-position histograms provide additional insight into spatial coverage, while the speed histogram verifies that the elastic collision model conserves the puck's speed throughout the simulation.
-
-%% Statistical Analysis
-
-figure
-
-subplot(2,2,1)
-
-histogram2( ...
-    traj(:,1), ...
-    traj(:,2), ...
-    50, ...
-    'DisplayStyle','tile', ...
-    'ShowEmptyBins','off');
-
-axis equal
-colorbar
-title('Position Heat Map')
-xlabel('x (m)')
-ylabel('y (m)')
-
-subplot(2,2,2)
-
-histogram(traj(:,1),30)
-
-title('X Position Distribution')
-xlabel('x (m)')
-ylabel('Count')
-
-subplot(2,2,3)
-
-histogram(traj(:,2),30)
-
-title('Y Position Distribution')
-xlabel('y (m)')
-ylabel('Count')
-
-subplot(2,2,4)
-
-histogram(speedHistory,20)
-
-title('Speed Distribution')
-xlabel('Speed (m/s)')
-ylabel('Count')
-
-sgtitle('Simulation Statistics')
-
-%[text] Since all collisions are modeled as perfectly elastic, both speed and kinetic energy should remain constant throughout the simulation. The following calculations quantify the numerical accuracy of the simulation and verify that the collision response algorithm behaves as expected.
-
-%% Verification Metrics
-
-initialSpeed = speedHistory(1);
-finalSpeed   = speedHistory(end);
-
-maxSpeed  = max(speedHistory);
-minSpeed  = min(speedHistory);
-meanSpeed = mean(speedHistory);
-stdSpeed  = std(speedHistory);
-
-speedVariation = maxSpeed - minSpeed;
-
-% Assume unit mass (m = 1 kg)
-KE = 0.5*speedHistory.^2;
-
-initialKE = KE(1);
-
-maxEnergyDrift = max(abs((KE-initialKE)/initialKE));
-
-speedRatio = finalSpeed/initialSpeed;
-
-%% Display Verification Results
-
-fprintf('\n========================================\n');
-fprintf('SIMULATION VERIFICATION RESULTS\n');
-fprintf('========================================\n');
-
-fprintf('Initial Speed               = %.12f m/s\n',initialSpeed);
-fprintf('Final Speed                 = %.12f m/s\n',finalSpeed);
-
-fprintf('\n');
-
-fprintf('Maximum Speed               = %.12f m/s\n',maxSpeed);
-fprintf('Minimum Speed               = %.12f m/s\n',minSpeed);
-fprintf('Mean Speed                  = %.12f m/s\n',meanSpeed);
-fprintf('Speed Standard Deviation    = %.3e m/s\n',stdSpeed);
-
-fprintf('\n');
-
-fprintf('Speed Variation             = %.3e m/s\n',speedVariation);
-fprintf('Final/Initial Speed Ratio   = %.12f\n',speedRatio);
-
-fprintf('\n');
-
-fprintf('Initial Kinetic Energy      = %.12f J\n',initialKE);
-fprintf('Maximum Energy Drift        = %.3e\n',maxEnergyDrift);
-
-fprintf('\n');
-
-fprintf('Total Simulation Time       = %.2f s\n',T);
-fprintf('Time Step                   = %.4f s\n',dt);
-fprintf('Number of Steps             = %d\n',N);
-
-fprintf('========================================\n');
-
-%[text] The verification results confirm that the simulation accurately conserves speed and kinetic energy, as required for perfectly elastic collisions. The speed distribution remains centered at 4.0 m/s, while the speed variation and kinetic energy drift are several orders of magnitude smaller than the physical quantities being measured. These small deviations are attributable to floating-point roundoff error rather than flaws in the collision model.
-%[text] The occupancy heat map and position histograms show that the puck does not visit all regions of the arena equally. Instead, the obstacle arrangement creates preferred travel paths and regions of higher trajectory density. This behavior demonstrates how the fixed obstacles influence the long-term motion of the puck despite having no effect on its speed.
-%[text] Overall, the trajectory plots, statistical analyses, and verification metrics provide strong evidence that the simulation correctly models a puck undergoing elastic collisions with fixed obstacles while maintaining numerical stability over the full 500-second simulation.
-
+%[text] *(Author: ... To be written.)*
+%%
 %[text] ## 7. Stage 4C: Many Pucks on a Tilted Podium
-%[text] **Assumptions.** (1) 40 identical rigid disc pucks of equal mass and radius $r = 0.05$ m move on a flat circular podium of radius $R = 1$ m tilted by $\\theta = 5^\\circ$. (2) There is no friction, air drag or puck spin, and the pucks never leave the surface. (3) The only force along the surface is the downhill component of gravity, $g\_s = g\\sin\\theta$. (4) All collisions, puck-wall and puck-puck, are perfectly elastic and instantaneous, so the total energy (kinetic plus potential) is conserved. (5) Every puck starts with the same speed $v\_0 = 1$ m/s in a random direction at a random position with no overlaps (random seed 1). (6) The time step $\\Delta t = 0.002$ s is small enough that a puck moves less than half its radius per step, and only times $t \\ge 100$ s are used for statistics, when the system is in steady state.
 %[text] *Author: Jiale (Lexi X.)*
-%[text] **Problem.** Simulate many pucks colliding on a tilted podium and find how their speeds and positions are distributed once the motion has settled, so that Stage 5 knows where a puck is most likely to be.
 %[text] **Model.** Identical frictionless pucks move on a circular podium tilted by an angle $\\theta$. They collide elastically with the wall and with each other. Along the surface, gravity pulls them downhill with $g\_s = g\\sin\\theta$. All pucks start with the same speed in random directions. Code: `src/stage_4/scenario_c/`; all parameters are the `C_` values in `config_project.m`.
 %[text] **Theory.** At steady state the speeds should follow the 2D Maxwell-Boltzmann distribution $f(v) = \\frac{v}{\\sigma^2} e^{-v^2/2\\sigma^2}$, and the density should follow the Boltzmann law $\\rho(y) \\propto \\exp(-g\_s y/\\sigma^2)$, where $y$ is the up-slope position and $\\sigma^2$ plays the role of temperature.
-%[text] **Method.** `simulateScenarioC.m` uses a fixed time step. Free flight under constant gravity is integrated exactly. A puck that crosses the wall is reflected and put back on the wall, and its kinetic energy is adjusted so the total energy stays the same. Two overlapping pucks exchange the normal part of their relative velocity (equal-mass elastic collision) and are pushed apart. States are recorded every 0.05 s for 300 s. From the records after $t = 100$ s we estimate $\\sigma^2$ from the kinetic energy, compare the speed histogram with Maxwell-Boltzmann using the KS distance (`speedDistC.m`), compare the density along the slope with the Boltzmann law (`densityC.m`), and find when the system becomes steady (`steadyTimeC.m`). We also repeat the run for puck sizes $r/R = 0.01$ to $0.08$ to see the effect of finite puck size.
-%[text] **Results.** The system reaches steady state after about 1 s. The speed distribution matches Maxwell-Boltzmann (KS distance 0.010). The density decays uphill as the Boltzmann law predicts, so pucks gather on the downhill side: the downhill/uphill density ratio is 3.5. The simulated profile is flatter than the point-puck theory (ratio 5.3) because pucks have finite size: crowded pucks at the bottom push others uphill. With smaller pucks the simulation matches the theory (Fig. 4C-6 and 4C-7).
-%[text] **Figures.** The first figure below shows the steady-state speed distribution and the density along the slope. Then come the nine figures produced by `plotScenarioC.m` and saved in `figures/stage\_4C/` (Fig. 4C-1 to 4C-9); they are loaded here so the full set appears in the report.
-%[text] **Verification.** `Veri_C.m` checks energy conservation, the flat-podium limit, the single-puck limit (Scenario A), small pucks against the theory, time-step convergence, and Monte Carlo convergence (full table: `data/validation_stage_4/scenario_c/`). All 15 checks pass, and the total energy drifts by less than $10^{-12}$ of its starting value (Fig. 4C-9).
-%[text] **For Stage 5.** Aim at the downhill side (highest density) and fire after the steady-state time. Stage 5 uses `simulateScenarioC`, `steadyTimeC`, `densityC`, `puckStateAtTimeC` and `podiumToWorld`. A hit is when the centre distance is less than the puck radius plus the projectile radius.
 S = simulateScenarioC(cfg);
 steady = steadyTimeC(S);
 sig = sigma2C(S, cfg.C_tEq);
@@ -556,7 +393,9 @@ xlabel('Up-slope position y (m)');
 ylabel('Density (1/m^2)');
 legend('simulation', 'Boltzmann theory');
 title('Density along the slope');
+%[text] **Results.** The system reaches steady state within a few seconds. The speed distribution matches Maxwell-Boltzmann (small KS distance). The density decays uphill as the Boltzmann law predicts, so pucks gather on the downhill side. The simulated profile is flatter than the point-puck theory because pucks have finite size: crowded pucks at the bottom push others uphill. With smaller pucks the simulation matches the theory (`figures/stage_4C/`, Fig. 6-7).
 %%
+%[text] **All Stage 4C figures.** The nine figures below were produced by `plotScenarioC.m` and saved in `figures/stage\_4C/`. They are loaded here so the full set appears in the report.
 figDir = fullfile(cfg.figures, 'stage_4C');
 figFiles = { ...
     'Stage_4C_Fig_1_-_Speed_distribution_vs_time.png', ...
@@ -584,14 +423,15 @@ for k = 1:numel(figFiles)
     axis image off;
     title(figCaptions{k}, 'FontWeight', 'normal', 'Interpreter', 'none');
 end
+%[text] **Verification.** `Veri_C.m` checks energy conservation, the flat-podium limit, the single-puck limit (Scenario A), small pucks against the theory, time-step convergence, and Monte Carlo convergence (full table: `data/validation_stage_4/scenario_c/`).
 V = readtable(fullfile(cfg.data, 'validation_stage_4', 'scenario_c', ...
     'stage_4C_verification.csv'));
 fprintf('%d of %d verification checks passed\n', sum(V.pass), height(V));
+%[text] **For Stage 5.** Aim at the downhill side (highest density) and fire after the steady-state time. Stage 5 uses `simulateScenarioC`, `steadyTimeC`, `densityC`, `puckStateAtTimeC` and `podiumToWorld`. A hit is when the centre distance is less than the puck radius plus the projectile radius.
 %%
 %[text] ## 8. Stage 5: Hitting a Moving Target
-%[text] **Assumptions.** (1) The pucks are the Stage 4C system (40 pucks, $R = 1$ m, $r = 0.05$ m, tilt $5^\\circ$, frictionless, elastic collisions), centred on the Stage 3 target $(5, 5, 5)$ m, and they are not disturbed by the projectile before it lands. (2) The projectile is the Stage 2 baseball (radius $r\_p = 0.0365$ m) with quadratic drag, no spin, and the Stage 3 wind interpolated in time and height, without random gusts. (3) The launcher is fixed 3 m from the podium horizontally and 5 m above its surface, and the launch angles and firing time are applied exactly (no aiming error). (4) Puck time $t = 0$ is 12:00 on 18 November 2025; the firing time is in $[0, 100]$ s and a flight lasts at most 10 s. (5) A shot hits if, at the moment the projectile reaches the podium surface, its centre is closer than $r + r\_p$ to any puck centre. (6) Because the puck motion is chaotic, the puck positions are treated statistically, and 20 independent puck systems with different random starts represent the possible states.
 %[text] **Problem.** Fire from a launcher outside the arena and hit the roaming pucks of Stage 4. We control the launch angles and the firing time; the Stage 3 wind acts on the projectile. Because repeated collisions make the puck motion chaotic, we cannot predict exactly where a puck will be at impact, so the aiming strategy has to use the puck statistics from Stage 4.
-%[text] **Model.** The final strategy is applied to the Scenario C podium (40 pucks, $R = 1$ m, $r = 0.05$ m, tilt $5^\\circ$), centred on the Stage 3 target $(5, 5, 5)$ m. The launcher is 3 m from the podium horizontally and 5 m above its surface (`launcher\_hori\_dist`, `launcher\_vert\_dist` in `config\_project.m`). The projectile is the Stage 2 baseball (radius $r\_p = \\sqrt{A/\\pi} = 0.0365$ m) with quadratic drag and the interpolated Stage 3 wind; puck time $t = 0$ is 12:00 on 18 November 2025, and the firing time can be chosen anywhere in $[0, 100]$ s. **Hit criterion:** when the projectile reaches the podium surface, it hits if the distance between its centre and any puck centre is less than $r + r\_p = 0.087$ m. Both centres sit above the surface by their own radii, so this is a distance below 0.085 m in the podium plane.
+%[text] **Model and assumptions.** The final strategy is applied to the Scenario C podium (40 pucks, $R = 1$ m, $r = 0.05$ m, tilt $5^\\circ$), centred on the Stage 3 target $(5, 5, 5)$ m. The launcher is 3 m from the podium horizontally and 5 m above its surface (`launcher\_hori\_dist`, `launcher\_vert\_dist` in `config\_project.m`). The projectile is the Stage 2 baseball (radius $r\_p = \\sqrt{A/\\pi} = 0.0365$ m) with quadratic drag and the interpolated Stage 3 wind; puck time $t = 0$ is 12:00 on 18 November 2025, and the firing time can be chosen anywhere in $[0, 100]$ s. **Hit criterion:** when the projectile reaches the podium surface, it hits if the distance between its centre and any puck centre is less than $r + r\_p = 0.087$ m. Both centres sit above the surface by their own radii, so this is a distance below 0.085 m in the podium plane.
 %[text] **Method: how the aiming strategy developed.**
 %[text] - *Attempt 1, random shots.* Our first idea was to estimate the hit probability by firing shots in random directions and at random times into the arena. This failed: almost no shot hit a puck. More pucks or a finer sweep of angles would have helped, but would have made the simulation far too slow.
 %[text] - *Attempt 2, aim at one puck.* Instead of shooting randomly, `findTargetLaunchAngles.m` first finds the launch angles that land at the arena centre, and `findPuckInterceptionAngles.m` then refines them so the projectile arrives exactly where one chosen puck will be at the arrival time. The shot is forward-simulated with wind and obstacles (`simulateAndEvaluateShot.m`) and counts as a hit if it touches *any* puck. This is not truly random, but it was much more successful (`runScenarioA.m`, `runScenarioB.m`, `main\_1.m`).
@@ -648,20 +488,23 @@ ylabel('Probability');
 legend('hit probability over 20 realizations (95% CI)', 'occupancy score', 'Location', 'south');
 title('Fig. 5-2: Hit probability of the ten best targets', 'FontWeight', 'normal');
 %[text] **Results.** The occupancy is highest in a band along the downhill edge of the podium ($v \\approx -0.86$ m), which agrees with Stage 4C: pucks gather on the downhill side, and the Stage 4C hit map gave its best aim at $(-0.16, -0.87)$ m. All ten top candidates could be reached by a real trajectory through the wind, landing within $10^{-11}$ m of the chosen point after a flight of about 4.05 s. The best target, $(-0.19, -0.86)$ m with the shot fired at $t = 0$, hit a puck in 16 of 20 independent puck systems: an estimated hit probability of 0.80 with a 95% confidence interval of 0.58 to 0.92. The other candidates gave 0.55 to 0.80 (Fig. 5-2), all far above what random shooting achieved.
-%[text] **Verification.** We checked each building block against cases with known answers, checked that the hit-probability estimate settles as more puck systems are added, and checked how the result depends on the number of pucks:
+%[text] **Verification.** We checked each building block against cases with known answers, and checked that the hit-probability estimate settles as more puck systems are added:
 %[text] - `verifySurfaceImpactAccuracy.m` compares the surface-impact point with a high-accuracy `ode45` reference for 12 launch directions and 5 output step sizes (*convergence check*).
-%[text] - We also ran general tests on the collision and shot-evaluation functions (`verifyProjectileObstacleCollision.m`, `verifyResolvePuckObstacleCollisions.m`, `verify\_simulateAndEvaluateShot.m`). They use simple cases whose outcome is known, such as a stationary puck that must be hit, a distant puck that must be missed, and an obstacle that blocks the shot (*analytical benchmarks*).
+%[text] - `verifyProjectileObstacleCollision.m` (10 tests), `verifyResolvePuckObstacleCollisions.m` (8 tests) and `verify\_simulateAndEvaluateShot.m` (9 tests) use simple cases with known outcomes, such as a stationary puck that must be hit, a distant puck that must be missed, grazing contacts, and an obstacle that blocks the shot (*analytical benchmarks*).
 %[text] - The hit probability at the best target is recomputed using the first $k$ realizations, $k = 1, \\dots, 20$ (*Monte Carlo convergence*).
-%[text] - The whole occupancy search is repeated with 10 to 60 pucks on the same podium (*sensitivity to the number of pucks*).
 fnTests5 = {'verifyProjectileObstacleCollision', 'verifyResolvePuckObstacleCollisions', ...
     'verify_simulateAndEvaluateShot'};
+names5 = {};
 pass5 = [];
+group5 = [];
 for k = 1:numel(fnTests5)
     evalc(['rep5 = ' fnTests5{k} '();']);
+    names5 = [names5; strrep(rep5.Test, '_', ' ')];
     pass5 = [pass5; rep5.Passed(:)];
+    group5 = [group5; k * ones(height(rep5), 1)];
 end
 evalc('acc5 = verifySurfaceImpactAccuracy();');
-fprintf('General tests: %d of %d passed\n', sum(pass5), numel(pass5));
+fprintf('%d of %d unit tests passed\n', sum(pass5), numel(pass5));
 fprintf('Surface-impact benchmark: %d of %d cases succeeded\n', ...
     acc5.successfulCases, acc5.totalCases);
 
@@ -677,8 +520,19 @@ for k = kk5
     hi5(k) = r5.confidenceInterval95(2);
 end
 %%
-figure('Color', 'w', 'Position', [100 100 1000 380]);
-tiledlayout(1, 2, 'TileSpacing', 'compact');
+figure('Color', 'w', 'Position', [100 100 1100 620]);
+tiledlayout(2, 2, 'TileSpacing', 'compact');
+
+nexttile([2 1]);
+cols5 = [0.85 0.2 0.2; 0.2 0.65 0.3];
+barh(1:numel(pass5), ones(size(pass5)), 'FaceColor', 'flat', 'CData', cols5(pass5 + 1, :));
+set(gca, 'YTick', 1:numel(pass5), 'YTickLabel', names5, 'YDir', 'reverse', 'XTick', [], 'FontSize', 8);
+xlim([0 1]);
+for k = 1:numel(fnTests5)
+    yk = find(group5 == k, 1, 'last') + 0.5;
+    yline(yk, 'k-');
+end
+title(sprintf('Unit tests: %d of %d passed (green = pass)', sum(pass5), numel(pass5)), 'FontWeight', 'normal');
 
 nexttile;
 semilogy(acc5.summary.OutputStep_s, acc5.summary.MaxPositionError_mm, 'bo-', 'LineWidth', 1.2);
@@ -703,58 +557,17 @@ legend('95% Wilson interval', 'estimate', 'Location', 'south');
 title('Convergence at the best target', 'FontWeight', 'normal');
 
 sgtitle('Fig. 5-3: Stage 5 verification', 'FontSize', 11);
-%[text] All general tests pass. The impact point agrees with the `ode45` reference to about 0.03 mm in position and less than 0.001 ms in time for every output step, and the impact point lies on the contact surface to within about $10^{-12}$ mm, so the impact detection does not depend on how finely the trajectory is sampled. The hit-probability estimate jumps around for the first few realizations (1.00, 0.50, 0.33), then settles between about 0.75 and 0.83 from 10 realizations on and ends at 0.80, while the confidence interval keeps narrowing. Twenty realizations are still few, so the interval (0.58 to 0.92) is wide; more realizations would narrow it.
-%[text] **Effect of the number of pucks.** For $N = 10, 20, \\dots, 60$ pucks we re-ran the same 20 puck systems (same seeds, about 1 s each) and the occupancy search, and took the best target for each $N$. We record three numbers: the occupancy score of that target (the hit probability averaged over its 1 s arrival window), the hit probability of one shot arriving in the middle of the window (with its 95% Wilson interval), and, for comparison, the hit probability of a shot aimed at a random point on the podium.
-nList5 = [10 20 30 40 50 60];
-cfgN5 = cfg;
-cfgN5.stage5.scenarioC.simulationDuration = 0;   % simulate only the times a shot can arrive (0-110 s)
-occN5 = zeros(size(nList5));
-randN5 = occN5;
-pN5 = occN5;
-loN5 = occN5;
-hiN5 = occN5;
-for k = 1:numel(nList5)
-    cfgN5.stage5.scenarioC.numPucks = nList5(k);
-    evalc('scN5 = prepareScenarioC(cfgN5);');
-    evalc('ensN5 = runStage5ScenarioCEnsemble(cfgN5, scN5);');
-    evalc('candN5 = rankOccupancyCandidates(ensN5, [], scN5.projectileRadius, 1);');
-    topN5 = candN5(1, :);
-    occN5(k) = topN5.OccupancyProbability;
-    PN5 = ensN5.probabilityByTimeBin;
-    inN5 = repmat(ensN5.insideArena, 1, 1, size(PN5, 3)) & isfinite(PN5);
-    randN5(k) = mean(PN5(inN5));
-    rN5 = evaluateEnsembleHitProbability(ensN5, [topN5.U_m, topN5.V_m], ...
-        mean([topN5.ArrivalStart_s, topN5.ArrivalEnd_s]), ...
-        scN5.projectileRadius, scN5.puckRadius);
-    pN5(k) = rN5.hitProbability;
-    loN5(k) = rN5.confidenceInterval95(1);
-    hiN5(k) = rN5.confidenceInterval95(2);
-end
-disp(table(nList5(:), occN5(:), pN5(:), loN5(:), hiN5(:), randN5(:), 'VariableNames', ...
-    {'Pucks', 'BestOccupancy', 'HitProbability', 'CILower', 'CIUpper', 'RandomAim'}));
-
-figure('Color', 'w');
-plot(nList5, occN5, 'rs-', 'LineWidth', 1.2, 'MarkerFaceColor', 'r');
-hold on;
-errorbar(nList5, pN5, pN5 - loN5, hiN5 - pN5, 'bo', 'MarkerFaceColor', 'b', 'LineWidth', 1.2);
-plot(nList5, randN5, 'k^--', 'LineWidth', 1.2);
-grid on;
-xlim([5 65]);
-ylim([0 1]);
-xlabel('Number of pucks N');
-ylabel('Hit probability');
-legend('best target, averaged over its window', 'best target, one shot (95% CI)', ...
-    'random aim on the podium', 'Location', 'northwest');
-title('Fig. 5-4: Hit probability against the number of pucks', 'FontWeight', 'normal');
-%[text] Fig. 5-4 shows that more pucks make a hit more likely, and that aiming with the occupancy map always beats aiming at random. The occupancy score of the best target rises steadily from 0.33 with 10 pucks to 0.80 with 60 pucks. The random-aim probability grows almost in proportion to $N$, from 0.08 to 0.41. This matches a simple check: each puck can be hit over a disc of radius $r + r\_p = 0.087$ m, which is about 0.76% of the podium area, so 10 pucks give about 0.076. With many pucks the curve bends slightly below this straight line, because the hit discs of nearby pucks overlap. Occupancy-guided aiming is about 4 times better than random with 10 pucks and about 2 times better with 60, because with few pucks the downhill cluster stands out more. The one-shot estimates (blue) scatter between 0.25 and 0.85 because each one uses a single arrival time and only 20 systems, but every confidence interval contains the occupancy score. For 40 pucks the one-shot value in the middle of the window is 0.65, compared with 0.80 for the actual shot at 4.05 s; both lie inside each other's interval.
-%[text] **Limitations.** The 20 puck systems are independent but finite, so the hit probability is only known to about $\\pm 0.17$. The target is chosen and tested on the same 20 systems, which makes the estimate slightly optimistic. The wind follows the interpolated hourly data without random gusts, and the launcher has no aiming error, so the real hit rate would likely be lower.
+%[text] All 27 unit tests pass. The impact point agrees with the `ode45` reference to about 0.03 mm in position and less than 0.001 ms in time for every output step, and the impact point lies on the contact surface to within about $10^{-12}$ mm, so the impact detection does not depend on how finely the trajectory is sampled. The hit-probability estimate jumps around for the first few realizations (1.00, 0.50, 0.33), then settles between about 0.75 and 0.83 from 10 realizations on and ends at 0.80, while the confidence interval keeps narrowing. Twenty realizations are still few, so the interval (0.58 to 0.92) is wide; more realizations would narrow it.
+%[text] **Limitations.** The 20 puck systems are independent but finite, so the hit probability is only known to about $\\pm 0.17$. The wind follows the interpolated hourly data without random gusts, and the launcher has no aiming error, so the real hit rate would likely be lower.
 %%
 %[text] ## 9. Team Reflection
 %[text] *(Each member writes their own part.)*
 %[text] **Daniel:** We did not use AI for team organization. We partitioned the stages, kind of. I ended up doing all of stage 5 because the deliverables for the subparts of part 4 were not in an integratable form on time. I set up the Github repository, set guidelines for code quality, and reviewed their code (unfortunately my suggestions on quality were not always heeded). In general, the math and physics equations I was happy to offload to ChatGPT. I did not have the time to derive all of it from first principles, same with the API details. I primarily ensured modularity, criticized deviations from the central objective, such as scope creep, and asked clarifications when necessary. For example, in stage 3, I explicitly suggested a binary search type interpolation. This solved an issue we had: we were missing a launching angle due to it being outside of our original sweep (it was on the boundary, so it was between number and nan, so it wasn't checked under ChatGPT’s original formulation). This solution ChatGPT rapidly implemented, and the launch angle was recovered. So, we did have some useful collaboration. However, in stage 5, I started working on it yesterday, and eventually my ability to reason degraded to the point that I was just asking ChatGPT for the next step and giving only minor critiques; that was due to exhaustion though. AI did not affect communication. That was primarily my job, in terms of communicating expectations and deadlines (I should have been much more vigorous in this respect). AI makes ultra fast prototyping very very easy, but sometimes goes on tangents or forgets function APIs/names. It also provided my teammates with code that wasn't integration ready, which took time to fix, which led to my issue with stage 5 (i.e. it became my problem). I mostly had to keep ChatGPT on task and not writing mega functions/overcomplicating the structure. I would say that I'm impressed by how much ChatGPT is aware of and can implement. In particular, it is able to rapidly prototype plausible testing conditions. They’re not always complete; for example, I requested that our puck speeds would be colored, because this was a condition for elastic collisions that its plots didn’t show. But in terms of subject matter expertise, the project would lead me to believe that it could handle nearly all of it, as I certainly didn't have much coming in. However, from other projects, I would say that ChatGPT isn't able to fully understand/synthesize research questions and decide between plausible architectures, so human expertise remains important there. I would say that I noticed that some of my teammates were overly reliant on AI code, which had mathematical impossibilities (e.g. a case where dividing by 0 would happen). I would advise people not to send code to an LLM and simply push it, but to actually query it for its thoughts on physical correctness and for validity checkers, and then interrogate those correctness checks for completeness. In addition, you must inform the LLM whether you want the code as a single useful script or as a modular piece of a larger project. ChatGPT did a good job writing modular code because it was explicitly prompted to do so. Meanwhile I suspect that my teammates likely initially relied on a one shot/one script approach, which led to the mega functions that were unintegratable. The more you specify, the better the output. Good looking code doesn’t always run, isn’t always complete, and doesn’t always meet expectations. Those should be checked rigorously.
-%[text] **Jacob:** Throughout this project, we were able to be exposed to the many advantages and disadvantages of using AI in the coding process. Due to the open-endedness of the project, we were able to find our own way through, so now I would like to share a little about my process and reflect on what I did and what I learned. AI was not used to organize the team, assign tasks, coordinate group communication, schedule meetings, divide responsibilities, manage deadlines, or make project decisions. Those aspects of the project required human judgment and collaboration and were handled entirely by the team members themselves. Delegation of assignments was originally decided by team members and then fluctuated as the needs of the project changed and the deadline approached. While AI may have been capable of making suggestions regarding organization or scheduling, it was not used in that capacity. Instead, its role was limited primarily to technical support related to coding and documentation. We are very confident in our results, in that through mathematical verification, analysis of visual figures, and diligent checking of AI-generated code, we found our code to be functional and to fulfill the project requirements. For me, AI was used to assist with debugging code, organizing logic, generating portions of MATLAB code, and refining this report. Everything else, including the analysis, conclusions, interpretation of results, validation of outputs, and final project decisions, were performed by me, and all submitted content was reviewed and verified before inclusion in the report. AI was most helpful in generating code that utilized mathematical concepts I had not yet learned. Implementing those concepts independently would have been extremely difficult, so having access to AI significantly accelerated the development process and exposed me to new techniques. However, I found AI to be much less reliable for analysis and verification. While I initially used AI to help interpret results and suggest validation methods, many of its recommendations were either poorly justified or not fully supported by the simulation outputs. As a result, I relied on a more manual approach when evaluating results, creating verification metrics, and drawing conclusions. Ultimately, AI proved to be a valuable tool for code development and debugging, but it could not replace critical thinking, engineering judgment, or the human collaboration required to successfully complete the project.
 %[text] **Emily:** AI did not play a part in team organization, schedule planning, or plan delegation; we did not strictly stick to our assigned tasks though. It also did not play a part in either team communication or team integration. However, as far as team integration went, it may have been helpful to use because initial task assignments did not carry on when we were actually executing the project and ended up slightly changing. I was responsible for Stage 4 Scenario A (puck in an empty circular arena). I relied heavily on AI tools: Claude, Gemini, Deepseek, and MATLAB Copilot. Claude helped with generating a vast majority of the code; Gemini and Deepseek were able to break down certain concepts and some of the more complicated lines of code produced; MATLAB Copilot explained errors in a digestible way and helped identify debugs. Claude, although very reliable with generating its code, generated code that was very complicated; I checked the code piece by piece by running it in the MATLAB software myself. I think asking for explanations and checking the code bit by bit was very helpful in teaching me more about programming overall. This is a beginner-level class, and the project was way past our level; trial and error is the best way to learn, and being able to gradually digest more information is how one learns. As long as human-in-the-is demonstrated in programming with AI, many milestones can be met and discoveries made. AI already has such a large impact in our world today, it would be a little silly to ignore it.
-%[text] **Jiale:** I was responsible for Stage 4C (many pucks on a tilted podium). We did not use AI to organize the team, assign tasks or plan the schedule; we divided the stages among ourselves and coordinated on Discord. I offloaded most of the coding to AI tools, each for a different job: Claude wrote most of the code, ChatGPT explained code and physics I did not understand, such as the Maxwell-Boltzmann distribution and the Boltzmann density law, and MATLAB Copilot explained error messages. What I kept for myself was checking: I compared the results with the theory and with the project requirements and decided whether they were right. Since I often could not follow the code line by line, I stayed the human in the loop through the results, and I trusted the simulation only after it passed tests with known answers in `Veri_C.m`, including energy conservation, the flat-podium and single-puck limits, and time-step convergence. AI was most helpful for writing code and for explaining physics I had not learned yet. It was unhelpful or misleading when it did not fully understand what the assignment was asking for, and it sometimes made mistakes, so an explanation that sounds right is not proof; I treated the MATLAB documentation and actual test runs, not any AI's answer, as the final word. AI also did not prevent integration problems: when several of us edited the same report file, one push overwrote another member's changes, and one section used variables that the report never created, which we only found by running the whole report. The main advantage of AI-assisted programming is speed: it made a project far beyond my current level possible in a few weeks. The main pitfall is that it reduces our own thinking and makes it easy to follow its answers blindly; the program can run and the plots can look convincing even when I could not have written the code myself, which is exactly the illusion of competence this course warned about. This project taught me that subject knowledge is what makes AI useful: only with it can you read and check what the AI wrote, and know how to give it instructions that lead to a correct result. My advice to peers is to use AI sensibly but not depend on it completely, and to build enough subject knowledge to judge whether what it writes is right. Next time I would ask the AI to explain each part before moving on and write the simpler parts myself, so that I truly understand my own code.
+%[text] **Jiale:** I was responsible for Stage 4C (many pucks on a tilted podium), and I relied heavily on AI tools, each for a different job: Claude wrote most of the code, ChatGPT explained code I did not understand, and MATLAB Copilot explained error messages. To be honest, I often could not follow the code Claude produced. The program ran and the plots looked convincing, but I could not have written it myself, which is exactly the illusion of competence and comprehension debt this course warned about. Since I could not check the code line by line, I stayed the human in the loop by checking the results instead: I trusted the simulation only after it passed tests with known answers in `Veri_C.m`, including energy conservation, the flat-podium and single-puck limits, and time-step convergence. I also learned that an explanation that sounds right is not proof, so I treated the MATLAB documentation and actual test runs, not any AI's answer, as the final word. Overall, AI made a project far beyond my current level possible, but it shifted the hard part from writing code to knowing what to check, and that still depends on subject knowledge I need to build. Next time I would ask the AI to explain each part before moving on and write the simpler parts myself, so that I truly understand my own code.
 %%
+%[text] ## References
+%[text] *(To be written.)*
+
 %[appendix]{"version":"1.0"}
 %---
