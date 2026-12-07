@@ -427,7 +427,137 @@ fprintf('%d of %d verification checks passed\n', sum(V.pass), height(V));
 %[text] **For Stage 5.** Aim at the downhill side (highest density) and fire after the steady-state time. Stage 5 uses `simulateScenarioC`, `steadyTimeC`, `densityC`, `puckStateAtTimeC` and `podiumToWorld`. A hit is when the centre distance is less than the puck radius plus the projectile radius.
 %%
 %[text] ## 8. Stage 5: Hitting a Moving Target
-%[text] *(Author: ... To be written.)*
+%[text] *Author: Daniel (code). Report text drafted by Jiale (Lexi X.) from Daniel's code and notes.*
+%[text] **Problem.** Fire from a launcher outside the arena and hit the roaming pucks of Stage 4. We control the launch angles and the firing time; the Stage 3 wind acts on the projectile. Because repeated collisions make the puck motion chaotic, we cannot predict exactly where a puck will be at impact, so the aiming strategy has to use the puck statistics from Stage 4.
+%[text] **Model and assumptions.** The final strategy is applied to the Scenario C podium (40 pucks, $R = 1$ m, $r = 0.05$ m, tilt $5^\\circ$), centred on the Stage 3 target $(5, 5, 5)$ m. The launcher is 3 m from the podium horizontally and 5 m above its surface (`launcher\_hori\_dist`, `launcher\_vert\_dist` in `config\_project.m`). The projectile is the Stage 2 baseball (radius $r\_p = \\sqrt{A/\\pi} = 0.0365$ m) with quadratic drag and the interpolated Stage 3 wind; puck time $t = 0$ is 12:00 on 18 November 2025, and the firing time can be chosen anywhere in $[0, 100]$ s. **Hit criterion:** when the projectile reaches the podium surface, it hits if the distance between its centre and any puck centre is less than $r + r\_p = 0.087$ m. Both centres sit above the surface by their own radii, so this is a distance below 0.085 m in the podium plane.
+%[text] **Method: how the aiming strategy developed.**
+%[text] - *Attempt 1, random shots.* Our first idea was to estimate the hit probability by firing shots in random directions and at random times into the arena. This failed: almost no shot hit a puck. More pucks or a finer sweep of angles would have helped, but would have made the simulation far too slow.
+%[text] - *Attempt 2, aim at one puck.* Instead of shooting randomly, `findTargetLaunchAngles.m` first finds the launch angles that land at the arena centre, and `findPuckInterceptionAngles.m` then refines them so the projectile arrives exactly where one chosen puck will be at the arrival time. The shot is forward-simulated with wind and obstacles (`simulateAndEvaluateShot.m`) and counts as a hit if it touches *any* puck. This is not truly random, but it was much more successful (`runScenarioA.m`, `runScenarioB.m`, `main\_1.m`).
+%[text] - *Final strategy, occupancy-guided targeting (Scenario C).* With 40 colliding pucks one puck cannot be tracked reliably, so we aim where pucks are most likely to be. `runStage5ScenarioCEnsemble.m` simulates 20 independent puck systems with different random starts. For every 2.5 cm cell and every 1 s arrival window, the *occupancy* is the fraction of sampled times at which a projectile landing in that cell would touch a puck. `rankOccupancyCandidates.m` ranks the best cells; for each one, `runScenarioCSearch.m` solves the launch angles, shifts the firing time so the projectile arrives inside that window, forward-simulates the shot with wind, and estimates the hit probability over the 20 realizations with a 95% Wilson confidence interval (`evaluateEnsembleHitProbability.m`).
+%[text] The search takes a long time, so its results are saved in `src/stage\_5/scenarioC\_final\_results.mat` and loaded here.
+S5 = load(fullfile(cfg.src, 'stage_5', 'scenarioC_final_results.mat'));
+ens5 = S5.ensemble;
+sc5 = S5.scenario;
+best5 = S5.bestScenarioCShot;
+cand5 = S5.scenarioCResults;
+
+fprintf('Puck realizations: %d, arrival windows: %d x %g s\n', ...
+    ens5.numRealizations, numel(ens5.timeBinEdges) - 1, diff(ens5.timeBinEdges(1:2)));
+fprintf('Best target (u, v) = (%.3f, %.3f) m, arrival window %g-%g s\n', ...
+    best5.TargetU, best5.TargetV, best5.ArrivalWindowStart, best5.ArrivalWindowEnd);
+fprintf('Fire at t = %.2f s, flight time %.2f s, aiming residual %.1e m\n', ...
+    best5.FireTime, best5.FlightTime, best5.TargetResidual);
+fprintf('Hit probability %.2f (%d of %d realizations), 95%% CI [%.2f, %.2f]\n', ...
+    best5.HitProbability, best5.HitCount, ens5.numRealizations, best5.CILower, best5.CIUpper);
+disp(cand5(:, {'OverallRank', 'TargetU', 'TargetV', 'OccupancyScore', ...
+    'FireTime', 'FlightTime', 'HitProbability', 'CILower', 'CIUpper'}));
+%%
+bin5 = best5.TimeBin;
+th5 = linspace(0, 2*pi, 200);
+
+figure('Color', 'w');
+imagesc(ens5.uGrid, ens5.vGrid, ens5.probabilityByTimeBin(:, :, bin5));
+set(gca, 'YDir', 'normal');
+axis equal tight;
+hold on;
+plot(sc5.arenaRadius * cos(th5), sc5.arenaRadius * sin(th5), 'w-', 'LineWidth', 1);
+plot(cand5.TargetU, cand5.TargetV, 'wo', 'MarkerSize', 7, 'LineWidth', 1.2);
+plot(best5.TargetU, best5.TargetV, 'rp', 'MarkerSize', 16, 'MarkerFaceColor', 'r');
+colormap(turbo);
+cb5 = colorbar;
+cb5.Label.String = 'Occupancy (fraction of time a puck is hit)';
+xlabel('u across the slope (m)');
+ylabel('v up the slope (m)');
+legend('podium edge', 'top-10 candidates', 'best target', 'Location', 'northoutside', 'Orientation', 'horizontal');
+title(sprintf('Fig. 5-1: Occupancy map, arrival window %g-%g s', ...
+    ens5.timeBinEdges(bin5), ens5.timeBinEdges(bin5 + 1)), 'FontWeight', 'normal');
+
+figure('Color', 'w');
+errorbar(cand5.OverallRank, cand5.HitProbability, ...
+    cand5.HitProbability - cand5.CILower, cand5.CIUpper - cand5.HitProbability, ...
+    'bo', 'MarkerFaceColor', 'b', 'LineWidth', 1.2);
+hold on;
+plot(cand5.OverallRank, cand5.OccupancyScore, 'rs--', 'LineWidth', 1.2);
+grid on;
+xlim([0.5, height(cand5) + 0.5]);
+ylim([0, 1]);
+xlabel('Candidate (ranked by occupancy)');
+ylabel('Probability');
+legend('hit probability over 20 realizations (95% CI)', 'occupancy score', 'Location', 'south');
+title('Fig. 5-2: Hit probability of the ten best targets', 'FontWeight', 'normal');
+%[text] **Results.** The occupancy is highest in a band along the downhill edge of the podium ($v \\approx -0.86$ m), which agrees with Stage 4C: pucks gather on the downhill side, and the Stage 4C hit map gave its best aim at $(-0.16, -0.87)$ m. All ten top candidates could be reached by a real trajectory through the wind, landing within $10^{-11}$ m of the chosen point after a flight of about 4.05 s. The best target, $(-0.19, -0.86)$ m with the shot fired at $t = 0$, hit a puck in 16 of 20 independent puck systems: an estimated hit probability of 0.80 with a 95% confidence interval of 0.58 to 0.92. The other candidates gave 0.55 to 0.80 (Fig. 5-2), all far above what random shooting achieved.
+%[text] **Verification.** We checked each building block against cases with known answers, and checked that the hit-probability estimate settles as more puck systems are added:
+%[text] - `verifySurfaceImpactAccuracy.m` compares the surface-impact point with a high-accuracy `ode45` reference for 12 launch directions and 5 output step sizes (*convergence check*).
+%[text] - `verifyProjectileObstacleCollision.m` (10 tests), `verifyResolvePuckObstacleCollisions.m` (8 tests) and `verify\_simulateAndEvaluateShot.m` (9 tests) use simple cases with known outcomes, such as a stationary puck that must be hit, a distant puck that must be missed, grazing contacts, and an obstacle that blocks the shot (*analytical benchmarks*).
+%[text] - The hit probability at the best target is recomputed using the first $k$ realizations, $k = 1, \\dots, 20$ (*Monte Carlo convergence*).
+fnTests5 = {'verifyProjectileObstacleCollision', 'verifyResolvePuckObstacleCollisions', ...
+    'verify_simulateAndEvaluateShot'};
+names5 = {};
+pass5 = [];
+group5 = [];
+for k = 1:numel(fnTests5)
+    evalc(['rep5 = ' fnTests5{k} '();']);
+    names5 = [names5; strrep(rep5.Test, '_', ' ')];
+    pass5 = [pass5; rep5.Passed(:)];
+    group5 = [group5; k * ones(height(rep5), 1)];
+end
+evalc('acc5 = verifySurfaceImpactAccuracy();');
+fprintf('%d of %d unit tests passed\n', sum(pass5), numel(pass5));
+fprintf('Surface-impact benchmark: %d of %d cases succeeded\n', ...
+    acc5.successfulCases, acc5.totalCases);
+
+kk5 = 1:ens5.numRealizations;
+p5 = zeros(size(kk5));
+lo5 = p5;
+hi5 = p5;
+for k = kk5
+    r5 = evaluateEnsembleHitProbability(ens5, [best5.TargetU, best5.TargetV], ...
+        best5.ActualArrivalTime, sc5.projectileRadius, sc5.puckRadius, 1:k);
+    p5(k) = r5.hitProbability;
+    lo5(k) = r5.confidenceInterval95(1);
+    hi5(k) = r5.confidenceInterval95(2);
+end
+%%
+figure('Color', 'w', 'Position', [100 100 1100 620]);
+tiledlayout(2, 2, 'TileSpacing', 'compact');
+
+nexttile([2 1]);
+cols5 = [0.85 0.2 0.2; 0.2 0.65 0.3];
+barh(1:numel(pass5), ones(size(pass5)), 'FaceColor', 'flat', 'CData', cols5(pass5 + 1, :));
+set(gca, 'YTick', 1:numel(pass5), 'YTickLabel', names5, 'YDir', 'reverse', 'XTick', [], 'FontSize', 8);
+xlim([0 1]);
+for k = 1:numel(fnTests5)
+    yk = find(group5 == k, 1, 'last') + 0.5;
+    yline(yk, 'k-');
+end
+title(sprintf('Unit tests: %d of %d passed (green = pass)', sum(pass5), numel(pass5)), 'FontWeight', 'normal');
+
+nexttile;
+semilogy(acc5.summary.OutputStep_s, acc5.summary.MaxPositionError_mm, 'bo-', 'LineWidth', 1.2);
+hold on;
+semilogy(acc5.summary.OutputStep_s, acc5.summary.MaxTimeError_ms, 'rs-', 'LineWidth', 1.2);
+semilogy(acc5.summary.OutputStep_s, acc5.summary.MaxSurfaceResidual_mm, 'k^-', 'LineWidth', 1.2);
+grid on;
+xlabel('Trajectory output step (s)');
+ylabel('Max error vs ode45 reference');
+legend('position (mm)', 'time (ms)', 'distance from surface (mm)', 'Location', 'east');
+title('Surface-impact accuracy', 'FontWeight', 'normal');
+
+nexttile;
+fill([kk5, fliplr(kk5)], [lo5, fliplr(hi5)], [0.8 0.85 1], 'EdgeColor', 'none');
+hold on;
+plot(kk5, p5, 'b.-', 'LineWidth', 1.2, 'MarkerSize', 12);
+grid on;
+ylim([0 1]);
+xlabel('Number of puck realizations');
+ylabel('Hit probability');
+legend('95% Wilson interval', 'estimate', 'Location', 'south');
+title('Convergence at the best target', 'FontWeight', 'normal');
+
+sgtitle('Fig. 5-3: Stage 5 verification', 'FontSize', 11);
+%[text] All 27 unit tests pass. The impact point agrees with the `ode45` reference to about 0.03 mm in position and less than 0.001 ms in time for every output step, and the impact point lies on the contact surface to within about $10^{-12}$ mm, so the impact detection does not depend on how finely the trajectory is sampled. The hit-probability estimate jumps around for the first few realizations (1.00, 0.50, 0.33), then settles between about 0.75 and 0.83 from 10 realizations on and ends at 0.80, while the confidence interval keeps narrowing. Twenty realizations are still few, so the interval (0.58 to 0.92) is wide; more realizations would narrow it.
+%[text] **Limitations.** The 20 puck systems are independent but finite, so the hit probability is only known to about $\\pm 0.17$. The wind follows the interpolated hourly data without random gusts, and the launcher has no aiming error, so the real hit rate would likely be lower.
+%[text] **AI tools.** This section's text was drafted with Claude from Daniel's code and notes.
 %%
 %[text] ## 9. Team Reflection
 %[text] *(Each member writes their own part.)*
